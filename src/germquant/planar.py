@@ -341,9 +341,14 @@ def segment_planar(
     (cellpose then runs its 2D call); one that does not is called as for a 3D volume of one plane, as the
     input_roles pattern of the spot backends does, and check_planar refuses such a backend in a pipeline
     run. The size gate is drop_small_area (``min_area_um2``; 0 = no gate), followed by a consecutive
-    relabel; segmentation.nuclei.min_volume_um3 does not apply to 2D objects."""
+    relabel; segmentation.nuclei.min_volume_um3 does not apply to 2D objects.
+
+    One backend error is not answered with the watershed under ``auto``: when the built-in Cellpose
+    backend declines its retry on the CPU (segment/cpu_retry.py), its CpuRetryDeclined is re-raised
+    here under every method, as segment_nuclei re-raises it, so the image fails."""
     from .segment import nuclei
     from .segment.backends import DEFAULT_BACKEND, get_backend
+    from .segment.cpu_retry import CpuRetryDeclined
 
     img = np.asarray(img_1yx)
     if img.ndim == 2:
@@ -361,6 +366,8 @@ def segment_planar(
                          cfg_section=section, **kw)
             labels = nuclei._check_labels(labels, img.shape, name)
             return drop_small_area(labels, spacing, min_area_um2), name
+        except CpuRetryDeclined:
+            raise
         except Exception as e:
             if method == "cellpose":
                 raise
