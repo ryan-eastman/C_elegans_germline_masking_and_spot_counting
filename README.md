@@ -86,8 +86,10 @@ how to run many images, how to run other kinds of images, and what to do when so
 ## What you need
 
 - A set-up computer: the lab workstation, or a Mac set up as described at the end of this page.
-- A copy of the per-gonad `.nd2` file on that computer. The whole-slide overview files (names
-  containing `10x` or `largeimage`) will not work; use the individual gonad files.
+- A copy of the per-gonad `.nd2` file on that computer. A whole-slide overview scan is not an
+  input, whatever its name. The program checks the file header first: when it finds one plane of
+  20 megapixels or more where it expects a z-stack, the run stops at once and says so (the message
+  starts with `REFUSED`; see "If something breaks"). Use the individual gonad files.
 - Time. About 20 minutes per image on the workstation, longer on a Mac. The computer does the
   work; you wait. Do not start Imaris or another heavy program on the same machine while it runs
   (they compete for the graphics memory).
@@ -142,19 +144,37 @@ Mac:
 ```
 
 This processes every `.nd2` under the folder, including sub-folders, one image at a time, and
-skips the `10x` and `largeimage` overviews on its own. It writes one results sub-folder per image
-and a `batch_summary.csv` listing them all with their nucleus counts and QC flags. Many images can
-take hours; leave the window open. If it is interrupted, add `--resume` to the same line: images
-whose results folder already holds a completion marker written with the same config, the same
-stages, the same xy stride and the same nucleus model, and with no failed stage, are skipped; the
-rest are processed, and the summary is rebuilt from every finished folder of the study. Without
-`--resume` the batch reprocesses everything.
+skips whole-slide overview scans on its own (next paragraph). It writes one results sub-folder per
+image and a `batch_summary.csv` listing them all with their nucleus counts and QC flags. Many
+images can take hours; leave the window open. If it is interrupted, add `--resume` to the same
+line: images whose results folder already holds a completion marker written with the same config,
+the same stages, the same xy stride and the same nucleus model, and with no failed stage, are
+skipped; the rest are processed, and the summary is rebuilt from every finished folder of the
+study. Without `--resume` the batch reprocesses everything.
+
+Overview scans are skipped in two ways. By name: a file whose name contains `10x` or `largeimage`
+is left out without a message (the list is `io.exclude_patterns` in the config). And by the file
+header, whatever the name: one plane of 20 megapixels or more is a stitched scan, not a z-stack
+(the lab's camera frame has 7.4 megapixels). Each file skipped by its header is printed with its
+reason before the first image, for example `skipped slide_overview.nd2: overview_scan: one plane
+of 36992 x 39440 pixels (1459 megapixels), not a z-stack`, counted again after the `Done` line,
+and named in the run manifest. No pixel of such a file is read, and it gets no results folder and
+no row in `batch_summary.csv`. The header rule belongs to the recipes that analyse z-stacks. A
+recipe for 2D images, such as `--profile generic_2d`, takes a large single plane as an image and
+skips nothing by its header (`docs/PLANAR.md`, "Stitched overview scans", has the whole rule).
+
+An `.nd2` that holds several stage positions is processed as its first position only, under the
+file's own name, and the batch prints a warning that names the file. Split such a file into one
+file per position first, and run those.
 
 To drop particular gonads from a study (a fused carcass, a second germline limb), list their ids in
 a JSON file and point `qc.exclusions_file` in the config at it. An entry matches whole name parts
 only: `HS_male_07` drops `..._HS_male_07` but not `..._noHS_male_07` or `..._HS_male_070`. The
 analysis-style file with `excluded_short_ids` and `excluded_batch` is accepted as is. Both `batch`
-and the Snakemake workflow read it, and the excluded files are named in the run manifest.
+and the Snakemake workflow read it, and the excluded files are named in the run manifest. The run
+manifest of a batch (`run_manifest.json` in the results folder) also names the files skipped by
+their header, each with its reason, under `skipped_by_header`, and the files that hold several
+stage positions under `multi_position`.
 
 ### Stacking the results of a batch
 
@@ -504,6 +524,50 @@ On either machine:
 - "Permission denied", "Read-only file system" or "Access is denied" right after the Results line:
   the image is on a folder you cannot write to (the NAS share). Copy the image to your own computer
   and run it from there, or use the terminal route with `--out` pointing at a folder of yours.
+- `REFUSED: ... looks like a stitched overview scan, not a z-stack`: the file header shows one
+  plane of 20 megapixels or more where this recipe expects a z-stack, so the program takes the
+  file for a whole-slide overview scan. It stopped before reading any pixel and wrote no results
+  (a new results folder stays empty). Give it the z-stack files of the individual fields (on a
+  worm slide, the gonads) instead. If the file is one large 2D image that you do want analysed,
+  use a recipe for 2D images, for example `--profile generic_2d` (see "Single-plane (2D)
+  images"). A batch skips such an `.nd2` and lists it instead of stopping ("A whole folder at
+  once"); if a batch says `Every file under ... was skipped as an overview scan by its header`,
+  the folder held no other image to process. A TIFF or another format is checked when its turn
+  comes in a batch: that one image fails with this message and the batch goes on.
+- A warning that a file `holds 13 stage positions (P = 13)` (or another number): the `.nd2` was
+  saved with several stage positions in one file. The program reads one position per file, so
+  only the first position is analysed, under the file's name, and the others are not. The run
+  still finishes, and its numbers are those of the first position alone. Split the file into one
+  file per position and run those. The run manifest notes such a file under `multi_position`.
+- The window says `Cellpose failed on cuda (...); not retrying on the CPU` (on a Mac: `on mps`):
+  the nucleus step failed on the graphics chip, for example because the graphics memory was full.
+  The program used to start the same step again on the processor, which for a full-size image
+  takes many hours to days. It no longer does: the image fails, and no result is written for it
+  (no tables, no label images, no completion marker). A single run ends with the error. A batch
+  marks the image as failed, with `EXCEPTION:Cellpose failed on ...` in its row of
+  `batch_summary.csv`, and goes on with the next image. What to do: close Imaris and any other
+  program that uses the graphics card, then run the image again. For a batch, run the same
+  command again with `--resume`: it skips the finished images and redoes the failed ones. If the
+  message goes on with `this is the computer's main memory, not the graphics memory`, the
+  computer itself ran out of memory and the graphics card is not the problem: close other
+  programs and run the image again; if it happens again, the image is too large for the nucleus
+  step on this computer (the `info` command prints its size).
+- The window says `Cellpose failed on cuda (...); retrying on the CPU.` (without "not"): the same
+  failure on a small job, up to 2,000 Cellpose network tiles, the 256-pixel squares Cellpose cuts
+  an image into (one 2D image of camera size is 169 tiles, a full-size z-stack about 94,000). The
+  run does not stop: the nucleus step is done once more on the processor, which takes longer. If
+  that fails as well, the standard config finishes the image with the rough backup method (see
+  "It said DONE but the montage shows blocky ..." below). One more case gives this line: with
+  `GERMQUANT_DEVICE` set to anything but `cpu` (`germquant project run` sets it when the project
+  or the command names a device), the second attempt runs on the graphics chip again, whatever
+  the size of the job.
+- Using the processor on purpose: two settings change the rule above. `GERMQUANT_DEVICE=cpu` runs
+  the nucleus step on the processor from the start, which takes many hours to days for a
+  full-size image. `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the long retry back (never
+  after a main memory error). Each is typed on a line of its own in the terminal before the
+  command, and holds for that window until it is closed: on Windows
+  `$env:GERMQUANT_DEVICE = "cpu"`, on a Mac `export GERMQUANT_DEVICE=cpu`, and the other one in
+  the same way. `docs/BACKENDS.md`, "The CPU retry of the built-in `cellpose`", has the details.
 - It said DONE but the montage shows blocky, merged, fragmented or missing nuclei: the nucleus
   step did not run the trained model. Open `..._image_summary.csv` and look at the
   `segmentation_method` column; it must say `cellpose`. If it says `classical`, Cellpose could not
@@ -526,8 +590,15 @@ Windows:
 - A blue box saying "Windows protected your PC" when you double-click `quantify.bat` (this happens
   when the code was downloaded as a ZIP): click "More info", then "Run anyway". If it keeps
   happening, use the terminal route instead of double-clicking.
-- "out of memory" mentioning CUDA or the GPU: close other heavy programs, especially Imaris, and
-  run it again. Only one image can run at a time on one graphics card.
+- "out of memory" mentioning CUDA or the GPU: the graphics memory was full. Close other heavy
+  programs, especially Imaris, and run it again. Only one image can run at a time on one graphics
+  card. If the window also says `not retrying on the CPU`, the nucleus step of that image failed
+  and it has no results: a full-size image is not redone on the processor, though a small job
+  still is (both cases are described under "On either machine"). In a batch, run the same command
+  again with `--resume` afterwards. To use the processor for a full-size image on purpose,
+  `GERMQUANT_DEVICE=cpu` runs the nucleus step there from the start, and
+  `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the long retry back ("Using the processor on
+  purpose" under "On either machine" says how to type them).
 
 Mac:
 
@@ -542,12 +613,18 @@ Mac:
   Intel chip. Redo step 4 of the Mac set-up exactly as written (torch must come from the plain
   install, not the Windows `cu128` address). Intel Macs can still run everything, only much more
   slowly, on the processor.
-- The window says "Cellpose failed on mps ... retrying on the CPU" (the message mentions "MPS
-  backend out of memory"): the image did not fit in the graphics memory. The run does not stop; it
-  carries on using the processor, so the nucleus step can take hours instead of minutes. If you
-  would rather not wait, stop it (Control-C), close other applications and run it again, or run
-  that image on the workstation. For a quick look only, `--xy-stride 2` runs at half resolution,
-  but never use those numbers.
+- The window says "Cellpose failed on mps ..." (the message mentions "MPS backend out of
+  memory"): the image did not fit in the graphics memory. What happens next depends on the size
+  of the job (both cases are described under "On either machine"). For a full-size gonad the line
+  goes on with "not retrying on the CPU": the run stops and the image gets no results, because
+  the processor would need many hours to days for it (never timed on a Mac). Close other
+  applications and run it again, or run that image on the workstation. For a quick look only,
+  `--xy-stride 2` runs at half resolution, but never use those numbers. For a small job, such as
+  one 2D image, the line ends with "retrying on the CPU." and the run carries on using the
+  processor. To use the processor for a full-size image on purpose, `GERMQUANT_DEVICE=cpu` runs
+  the nucleus step there from the start, and `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the
+  long retry back ("Using the processor on purpose" under "On either machine" says how to type
+  them).
 - The first run stops with a message about "command line developer tools" or `xcrun`: click
   Install in the dialog that appears and run the command again when it has finished.
 - A run that worked before is now very slow: check that `check-gpu` still says Metal; a macOS
@@ -662,6 +739,14 @@ counting runs on the processor on every machine. The technical details (device c
 ## Words you might not know
 
 - `.nd2`: the raw image file the Nikon confocal saves. It holds all channels and all z planes.
+- Header: the part of an image file that describes it: how many planes, channels and pixels it
+  holds. The program reads it before it loads any pixel. A megapixel is a million pixels; one
+  plane from the lab's camera (2720 x 2720 pixels) has 7.4.
+- Overview scan (stitched scan): a picture of the whole slide at low magnification (10x in this
+  lab), stitched from many camera fields into one very large plane. It is not an input (see "What
+  you need").
+- Stage position: one place on the slide that the microscope visited. Several positions can be
+  saved in one `.nd2`; the program reads only the first, so such a file has to be split.
 - Terminal, PowerShell, "the window": where you type commands. Scrolling text is normal.
 - `cd`: the command that moves the window into a folder, so that the short names in the commands
   (`.venv`, `config`) are found. Type `cd`, a space, then drag the folder in.
