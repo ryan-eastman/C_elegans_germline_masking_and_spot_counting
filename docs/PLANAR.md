@@ -150,7 +150,9 @@ packs").
   border in z). It is a baseline, as in 3D.
 - A single-plane image (Z = 1) in a recipe without `io.planar` still runs through the 3D path, with the
   1 um voxel guess and the `voxel:UNREADABLE_assumed_isotropic_1um` flag when the file has no z step, exactly
-  as before. `io.planar` (next section) makes it a single-plane run.
+  as before. `io.planar` (next section) makes it a single-plane run. The one exception: a single plane of 20
+  megapixels or more is taken for a stitched overview scan and refused before any pixel is read, unless the
+  recipe sets `io.planar`, a projection or labels from files ("Stitched overview scans" below).
 
 ## Single-plane runs
 
@@ -190,7 +192,8 @@ or a Z of 1), with the xy calibration it found in the file, or says that it foun
 ### When a run is a single-plane run
 
 - `io.planar: false`, the default: never. A one-plane image runs through the 3D path as it always has (see
-  "The legacy golden" below).
+  "The legacy golden" below), unless its plane has 20 megapixels or more: then it is refused as a stitched
+  overview scan (next section).
 - `auto`: when the header has one plane (no Z axis, or a Z of 1) and the stack read has one plane. A 3D file cut
   to one plane with `--z-range` is still a 3D file, so it stays a 3D run. Any other image runs through the 3D
   path, so one recipe serves a folder of planes and stacks.
@@ -200,6 +203,49 @@ or a Z of 1), with the xy calibration it found in the file, or says that it foun
 
 The header test does not use the header's `is_2d`, which means "no Z axis" for an `.nd2` and "Z is 1" for the
 other formats.
+
+### Stitched overview scans
+
+A recipe that does not take one plane as a 2D image analyses z-stacks. Under such a recipe a very large single
+plane is taken for a stitched overview scan of the slide (a file that was saved next to the stacks) and is left
+out, from the file header alone and whatever the file is called. A file is taken for a stitched overview scan
+when all three hold:
+
+- its header has one plane (no Z axis, or a Z of 1);
+- that plane has 20 megapixels or more (Y times X of the file itself, before `--xy-stride` and `--z-range`);
+- the recipe sets neither `io.planar` (auto or true) nor a projection (`segmentation.nuclei.project`), and does
+  not read labels from files (`segmentation.nuclei.labels_from`: such a run calls no segmenter, so it is left
+  alone).
+
+Where the 20 megapixels come from: on the 3D path the built-in Cellpose call needs about 3 kB of main memory per
+pixel of a single plane (one buffer of (Y, 3, 256, X + 16) float32 values), so 20 megapixels already mean about
+57 GiB. A camera frame used for z-stacks is far smaller (2720 x 2720 = 7.4 megapixels on the lab's camera,
+4096 x 4096 = 16.8), and a 2 x 2 stitch of the lab frame has about 25 to 30. The bound is a code constant
+(`germquant.input_guard.OVERVIEW_MIN_PLANE_PX`); there is no config key and no environment variable for it.
+
+What happens to such a file, before any pixel is read and before a model is touched:
+
+- `germquant batch` leaves it out before the first image, and the Snakemake workflow makes no job for it. Each
+  file is printed with its reason, for example `skipped slide_overview.nd2: overview_scan: one plane of 36992 x
+  39440 pixels (1459 megapixels), not a z-stack`. A batch counts the skipped files once more after its `Done`
+  line and names them in its `run_manifest.json`: the path in `excluded`, the reason under `skipped_by_header`
+  (a key that is written only when a file was skipped this way). Such a file gets no results folder and no row
+  in `batch_summary.csv`, like every excluded file. The screen opens `.nd2` files only and reads only their axis
+  sizes, and a file it cannot open is kept. A TIFF or another format is checked when its turn comes, and then
+  fails that one image with the message below.
+- `germquant run` prints `REFUSED: <file> looks like a stitched overview scan, not a z-stack: ...` and exits
+  with code 2. `api.run` and `process_image` raise `germquant.input_guard.InputRefused`, which is an
+  `UnsupportedImageError` and so a `ValueError`. `germquant project run` records the image as failed with the
+  same message, and `germquant run --t` records each requested timepoint as failed.
+
+The message names the two ways on: give the z-stack files of the individual fields; or, if the file is one large
+2D image that should be analysed, use a recipe that sets `io.planar`, for example `--profile generic_2d`.
+
+Every other image is read with exactly the calls it always was, and nothing here enters a config hash, a stage
+hash or a completion marker, so `batch --resume` keeps skipping finished images. The rule does not look at the
+file name, the channels, the pixel size or the segmentation method. It does not recognise a stitched scan that
+was saved with a z axis, nor a single plane below 20 megapixels; those run as before. Tests:
+`tests/test_guard_headers.py`.
 
 ### The pixel size
 
@@ -400,7 +446,9 @@ check a typo would silently swap Cellpose masks for watershed masks.
   golden in `tests/golden/synthetic_projected/`.
 - A recipe without `io.planar` and `io.voxel_size_um` reads, segments, measures, counts and writes a
   one-plane image exactly as before: `tests/test_planar_bioio.py` compares that run with the legacy golden
-  made on the base commit's code, and the fence pins the legacy single-plane rule.
+  made on the base commit's code, and the fence pins the legacy single-plane rule. The one exception is a
+  single plane of 20 megapixels or more, which is refused as a stitched overview scan before it is read
+  ("Stitched overview scans" above; `tests/test_guard_headers.py`).
 - Single-plane tests: `tests/test_planar_single.py` (the decision, the pixel size, the override, the recipe
   keys, resume's safe default, `germquant info`, the readers), `tests/test_planar_run.py` (the synthetic_2d
   golden in `tests/golden/synthetic_2d/`, whose sentinel is generic_2d.yaml's own hash, dz invariance, the YX

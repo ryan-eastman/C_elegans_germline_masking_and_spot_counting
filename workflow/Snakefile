@@ -16,6 +16,11 @@
 # A recipe that sets io.input_suffixes (docs/DESIGN_system_packs.md 7.8) is run on those formats, under the image
 # ids io.formats.image_stem gives (x for x.ome.tif; Path.stem for an .nd2, so .nd2 jobs are unchanged), and nothing
 # named like germquant's own output images, or under an output_root inside input_root, is taken for an input.
+#
+# A stitched overview scan gets no job, whatever its name: the .nd2 headers are screened as
+# `germquant batch` screens them (germquant.batch.screen_headers: one plane of 20 megapixels or more
+# under a recipe that analyses z-stacks). Its index is left out, and the indices of the other files
+# do not move.
 from pathlib import Path
 
 from germquant.config import load_config
@@ -120,10 +125,29 @@ def _discover():
             print(f"[germquant] left out {f.name}: {why}")
     return files
 
+
+def _kept_indices(files):
+    # The header screen of `germquant batch` (germquant.batch.screen_headers): a stitched overview
+    # scan gets no job, whatever its name, and a file that holds several stage positions is
+    # announced. Only the index list is filtered. FILES stays what discover_files returns, so an
+    # index names the same file in every parse and on an output tree that was started before, and a
+    # header that cannot be read keeps its file.
+    from germquant.batch import screen_headers
+    from germquant.input_guard import multi_position_note
+
+    _kept, skipped, multi = screen_headers(files, _gq_cfg)
+    for f, why in skipped:
+        print(f"[germquant] skipped {f.name}: {why}")
+    for f, n in multi:
+        print(f"[germquant] warning: {multi_position_note(f.name, n)}")
+    gone = {f for f, _ in skipped}
+    return [i for i, f in enumerate(files) if f not in gone]
+
+
 FILES = [] if PROJECT else _discover()          # project mode runs the project's images, not a folder
 # per-job out dir mirrors the input tree: <out>/<relative parent>/<image id>/
 OUT_DIRS = [OUTPUT_ROOT / p.relative_to(INPUT_ROOT).parent / image_stem(p) for p in FILES]
-IDX = list(range(len(FILES)))
+IDX = _kept_indices(FILES) if FILES else []     # the indices of FILES that get a job
 
 if not FILES and not PROJECT:
     _what = ", ".join(_gq_cfg.get("io.input_suffixes") or [".nd2"])
@@ -177,6 +201,6 @@ rule batch_summary:
     run:
         from germquant.batch import collect
 
-        counts = collect(OUTPUT_ROOT, image_ids={image_stem(p) for p in FILES},
+        counts = collect(OUTPUT_ROOT, image_ids={image_stem(FILES[i]) for i in IDX},
                          outlier_factor=float(_gq_cfg.get("qc.germline_outlier_factor", 1.8)))
         print(f"[germquant] collected {counts} -> {output[0]}")
