@@ -96,7 +96,8 @@ def cellpose_backend(dna, spacing, *, model, diameter_um, device, cfg_section, p
             raise
         from . import cpu_retry              # the gate: is the retry on the CPU worth starting?
 
-        retry_dev = select_device("cpu")     # an accelerator when $GERMQUANT_DEVICE names one
+        # an accelerator when $GERMQUANT_DEVICE names one (quiet: the line above has warned)
+        retry_dev = select_device("cpu", quiet=True)
         why = cpu_retry.refusal(e, np.shape(dna), spacing, retry_device=retry_dev)
         if why:
             failed_on = select_device(device)
@@ -153,7 +154,8 @@ def _cellpose_opt_in(dna, spacing, *, model, diameter_um, device, planar: bool, 
             raise
         from . import cpu_retry              # the gate: is the retry on the CPU worth starting?
 
-        retry_dev = select_device("cpu")     # an accelerator when $GERMQUANT_DEVICE names one
+        # an accelerator when $GERMQUANT_DEVICE names one (quiet: the line above has warned)
+        retry_dev = select_device("cpu", quiet=True)
         why = cpu_retry.refusal(e, np.shape(dna), spacing, planar=planar, diameter_px=diameter_px,
                                 retry_device=retry_dev)
         if why:

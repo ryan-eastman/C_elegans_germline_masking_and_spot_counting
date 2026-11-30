@@ -16,13 +16,15 @@ pin the fix:
   meets none prints and writes what it did before; a folder of overviews only says so;
 * batch.screen_headers opens each .nd2 once and never another format;
 * a multi-position .nd2 is read as before, with a warning and a record;
-* workflow/Snakefile filters its index list and never its file list.
+* workflow/Snakefile filters its index list and never its file list, and screens only where the
+  index list is asked for, once per process.
 
 No real image, no GPU and no large array: headers are dicts, and a reader that would load pixels
 raises.
 """
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import os
@@ -791,15 +793,16 @@ def test_a_planar_recipe_processes_the_large_planes(tmp_path, monkeypatch, capsy
 
 
 def test_a_folder_of_overviews_only_says_so(tmp_path, monkeypatch, capsys):
-    src = _tree(tmp_path, ["s1_overview.nd2", "s2_overview.nd2"])
+    # s3_10x.nd2 is left out by its name (io.exclude_patterns), silently as before: the line says so
+    src = _tree(tmp_path, ["s1_overview.nd2", "s2_overview.nd2", "s3_10x.nd2"])
     calls, opened, _seen = _batch_env(monkeypatch)
     study, out = _study(tmp_path), tmp_path / "out"
     rc = cli.main(["batch", str(src), "--config", str(study), "--out", str(out)])
     captured = capsys.readouterr()
     assert rc == 1 and calls == [] and opened == ["s1_overview.nd2", "s2_overview.nd2"]
     assert captured.out.splitlines() == SKIP_LINES
-    assert (f"Every file under {src} was skipped as an overview scan by its header (listed above); "
-            f"nothing to process") in captured.err
+    assert (f"Every file under {src} that was not left out by its name was skipped as an overview "
+            f"scan by its header (listed above); nothing to process") in captured.err
     assert "matched" not in captured.err
     assert not out.exists()                           # no manifest, no folder: nothing was started
     # a folder in which nothing matches keeps the old line
@@ -945,7 +948,7 @@ def test_a_multi_position_file_is_read_as_before_with_a_warning_and_a_record(tmp
 
 
 # --------------------------------------------------------------------------------------------------
-# workflow/Snakefile (snakemake is not installed for the tests: its text, and its one new helper)
+# workflow/Snakefile (snakemake is not installed for the tests: its text, and its new helpers)
 # --------------------------------------------------------------------------------------------------
 
 def _snakefile() -> tuple[str, str]:
@@ -969,12 +972,27 @@ def test_the_snakefile_filters_the_index_list_and_never_the_file_list():
     assert "image_stem(p) for p in FILES]" in text
     assert text.count("nd2=lambda wc: str(FILES[int(wc.idx)])") == 2
     assert text.count("outdir=lambda wc: str(OUT_DIRS[int(wc.idx)])") == 2
-    # the jobs and the collect step go by the kept indices
-    assert "IDX = _kept_indices(FILES) if FILES else []" in text
-    assert "IDX = list(range(len(FILES)))" not in text
-    assert text.count('expand(str(OUTPUT_ROOT / "_done" / "{idx}.done"), idx=IDX)') == 2
-    assert "image_ids={image_stem(FILES[i]) for i in IDX}" in text
+    # the jobs and the collect step go by the kept indices, which are screened lazily: rule all and
+    # batch_summary ask for them, a process_one job (Snakemake parses the file again for each job it
+    # submits) never does
+    assert "IDX" not in text and "list(range(len(FILES)))" not in text
+    assert "@lru_cache(maxsize=None)\ndef _idx():\n" in text
+    assert "    return tuple(_kept_indices(FILES)) if FILES else ()\n" in text
+    assert ('    return expand((OUTPUT_ROOT / "_done" / "{idx}.done").as_posix(), idx=_idx())\n'
+            in text)
+    assert text.count("        _done_files,\n") == 2       # the input of rule all and the summary
+    assert "image_ids={image_stem(FILES[i]) for i in _idx()}" in text
     assert "image_ids={image_stem(p) for p in FILES}" not in text
+    # one definition of each, in the order the file is read, and no other use of the screen: the
+    # definition and the one call of _kept_indices, and _idx in its definition, in _done_files and
+    # in the collect call only
+    assert text.count("\nFILES = ") == 1 and text.count("def _idx():") == 1
+    assert text.count("_kept_indices(") == 2 and text.count("_idx()") == 3
+    assert (text.index("def _kept_indices(files):") < text.index("\nFILES = ")
+            < text.index("def _idx():") < text.index("def _done_files(") < text.index("rule all:"))
+    top_level = [ln for ln in text.splitlines() if ln[:1] not in ("", " ", "#", "@")
+                 and not ln.startswith("def ")]
+    assert not [ln for ln in top_level if "_kept_indices(" in ln or "_idx(" in ln], top_level
 
 
 def test_the_snakefile_helper_keeps_every_index_but_the_overviews(tmp_path, monkeypatch, capsys):
@@ -986,6 +1004,7 @@ def test_the_snakefile_helper_keeps_every_index_but_the_overviews(tmp_path, monk
     opened = _screen_reader(monkeypatch)
     assert kept_indices(files) == [0, 1, 2, 3, 6]        # indices 4 and 5 are the two overviews
     assert opened == sorted(TREE)
+    assert files == [tmp_path / n for n in sorted(TREE)]   # the file list itself is left alone
     printed = capsys.readouterr().out.splitlines()
     assert printed == [f"[germquant] {line}" for line in (*SKIP_LINES, MULTI_WARNING)]
     # a parse in which no header can be read (no nd2 package, a share that does not answer) keeps
@@ -997,3 +1016,34 @@ def test_the_snakefile_helper_keeps_every_index_but_the_overviews(tmp_path, monk
     namespace["_gq_cfg"] = load_config(GENERIC_2D)
     _screen_reader(monkeypatch)
     assert kept_indices(files) == list(range(len(files)))
+
+
+def test_the_snakefile_screens_once_per_process_and_only_when_asked(tmp_path, monkeypatch, capsys):
+    """_idx and _done_files as the Snakefile holds them: defining them opens no header (a
+    process_one job parses the file and never asks), and a process that asks several times (rule
+    all, then batch_summary) screens once. The paths use slashes, as Snakemake writes the output of
+    process_one on every system."""
+    text, helper = _snakefile()
+    lazy = text[text.index("@lru_cache(maxsize=None)\ndef _idx():"):text.index("\nrule all:")]
+    files = [tmp_path / n for n in sorted(TREE)]
+
+    def expand(pattern, idx):                         # snakemake.io.expand, for one wildcard
+        return [pattern.format(idx=i) for i in idx]
+
+    namespace = {"_gq_cfg": load_config(CONFIG), "lru_cache": functools.lru_cache,
+                 "expand": expand, "FILES": files, "OUTPUT_ROOT": tmp_path / "out"}
+    opened = _screen_reader(monkeypatch)
+    exec(compile(helper + lazy, "workflow/Snakefile", "exec"), namespace)
+    assert opened == []                               # defined, not asked: nothing is opened
+    done = namespace["_done_files"]()
+    want = [f"{(tmp_path / 'out' / '_done').as_posix()}/{i}.done" for i in (0, 1, 2, 3, 6)]
+    assert done == want and all("\\" not in p for p in done)
+    assert namespace["_done_files"](SimpleNamespace()) == want      # with wildcards, as Snakemake
+    assert namespace["_idx"]() == (0, 1, 2, 3, 6)
+    assert opened == sorted(TREE)                     # asked three times, screened once
+    printed = capsys.readouterr().out.splitlines()
+    assert printed == [f"[germquant] {line}" for line in (*SKIP_LINES, MULTI_WARNING)]
+    # an empty file list (project mode, an empty folder) asks no header at all
+    namespace["FILES"] = []
+    namespace["_idx"].cache_clear()
+    assert namespace["_done_files"]() == [] and opened == sorted(TREE)

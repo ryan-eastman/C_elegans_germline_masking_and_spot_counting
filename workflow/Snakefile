@@ -21,6 +21,7 @@
 # `germquant batch` screens them (germquant.batch.screen_headers: one plane of 20 megapixels or more
 # under a recipe that analyses z-stacks). Its index is left out, and the indices of the other files
 # do not move.
+from functools import lru_cache
 from pathlib import Path
 
 from germquant.config import load_config
@@ -147,16 +148,30 @@ def _kept_indices(files):
 FILES = [] if PROJECT else _discover()          # project mode runs the project's images, not a folder
 # per-job out dir mirrors the input tree: <out>/<relative parent>/<image id>/
 OUT_DIRS = [OUTPUT_ROOT / p.relative_to(INPUT_ROOT).parent / image_stem(p) for p in FILES]
-IDX = _kept_indices(FILES) if FILES else []     # the indices of FILES that get a job
 
 if not FILES and not PROJECT:
     _what = ", ".join(_gq_cfg.get("io.input_suffixes") or [".nd2"])
     print(f"[germquant] WARNING: no {_what} under {INPUT_ROOT}")
 
 
+@lru_cache(maxsize=None)
+def _idx():
+    # The indices of FILES that get a job: screened once per process, and only where they are asked
+    # for (rule all and batch_summary). Snakemake 8 parses this file again inside each job it
+    # submits (SLURM: `--mode remote`); a process_one job reads FILES[idx] alone, so it opens no
+    # header and prints no skip line.
+    return tuple(_kept_indices(FILES)) if FILES else ()
+
+
+def _done_files(wildcards=None):
+    # as_posix: Snakemake turns the backslashes of a path written in a rule into slashes on
+    # Windows, but not those of a path an input function returns
+    return expand((OUTPUT_ROOT / "_done" / "{idx}.done").as_posix(), idx=_idx())
+
+
 rule all:
     input:
-        expand(str(OUTPUT_ROOT / "_done" / "{idx}.done"), idx=IDX),
+        _done_files,
         str(OUTPUT_ROOT / "batch_summary.csv"),
 
 
@@ -195,12 +210,12 @@ else:
 rule batch_summary:
     # the same collect step as `germquant collect`: batch_<table>.csv for every table + batch_summary.csv
     input:
-        expand(str(OUTPUT_ROOT / "_done" / "{idx}.done"), idx=IDX),
+        _done_files,
     output:
         str(OUTPUT_ROOT / "batch_summary.csv"),
     run:
         from germquant.batch import collect
 
-        counts = collect(OUTPUT_ROOT, image_ids={image_stem(FILES[i]) for i in IDX},
+        counts = collect(OUTPUT_ROOT, image_ids={image_stem(FILES[i]) for i in _idx()},
                          outlier_factor=float(_gq_cfg.get("qc.germline_outlier_factor", 1.8)))
         print(f"[germquant] collected {counts} -> {output[0]}")

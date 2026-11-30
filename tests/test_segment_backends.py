@@ -277,6 +277,7 @@ def test_cellpose_backend_keeps_the_explicit_device_and_the_cpu_retry(registry, 
     monkeypatch.setattr(N, "_cellpose", fake_cellpose)
     monkeypatch.setattr(D, "available", lambda: {"cuda": True, "mps": False})
     monkeypatch.delenv("GERMQUANT_DEVICE", raising=False)
+    monkeypatch.delenv("GERMQUANT_CPU_RETRY_MAX_TILES", raising=False)
     dna = _dna()
     out = B.get_backend("cellpose")(dna, SPACING, model="models/m", diameter_um=3.0, device="cuda",
                                     cfg_section={})

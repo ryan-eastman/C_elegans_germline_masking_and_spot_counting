@@ -191,8 +191,10 @@ def message(device, exc, why: str) -> str:
 def _accelerator_out_of_memory(exc) -> bool:
     """Whether an error (not a MemoryError, which is main memory) says the accelerator ran out of
     memory: torch.OutOfMemoryError by its type name, a Metal or older CUDA RuntimeError by its
-    text."""
-    return type(exc).__name__.endswith("OutOfMemoryError") or "out of memory" in str(exc).lower()
+    text, and cuBLAS failing to allocate its workspace (CUBLAS_STATUS_ALLOC_FAILED)."""
+    text = str(exc)
+    return (type(exc).__name__.endswith("OutOfMemoryError") or "out of memory" in text.lower()
+            or "CUBLAS_STATUS_ALLOC_FAILED" in text)
 
 
 def _short(exc) -> str:

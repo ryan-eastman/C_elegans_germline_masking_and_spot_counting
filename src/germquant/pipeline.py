@@ -13,7 +13,7 @@ from __future__ import annotations
 # torch (ships cuBLAS 12.8) and CuPy (pulls cuBLAS 12.9 via the nvidia-*-cu12 wheels) each carry
 # their own cublas64_12.dll. Whichever is imported first claims that DLL name for the whole
 # process. If CuPy wins, torch's bf16/fp32 *batched* GEMMs fail on Blackwell (sm_120) with
-# CUBLAS_STATUS_INVALID_VALUE, and segment_nuclei silently drops from Cellpose-SAM to the
+# CUBLAS_STATUS_INVALID_VALUE, and segment_nuclei fails or silently drops from Cellpose-SAM to the
 # classical watershed fallback (different, worse masks). Importing torch HERE — before any
 # SpotMAX/CuPy import happens during a run — makes torch's cuBLAS load first and win.
 try:

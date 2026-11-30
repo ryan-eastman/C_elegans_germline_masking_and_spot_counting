@@ -61,10 +61,12 @@ full-resolution gonad needs several GB), about 8 GB of disk, Python 3.11.
   stack is about 94,000 tiles, which takes many hours to days on a processor (the rate was never
   measured on a Mac), so it is not retried: the log says "Cellpose failed on mps ... not retrying
   on the CPU" with the reason, and the image fails. It is not finished with the classical
-  watershed, under `method: auto` either. Close other applications to free memory and run the
-  image again, or run it on the workstation. A main memory error is never retried, because the
-  CPU run needs the same memory. `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the long retry
-  back on purpose, and `GERMQUANT_DEVICE=cpu` runs Cellpose on the processor from the start.
+  watershed, under `method: auto` either. That holds with `GERMQUANT_DEVICE` unset: when it names
+  `mps`, `cuda` or `auto`, the second attempt runs on the accelerator again, as it always did, and
+  if that fails too, `method: auto` finishes the image with the classical watershed. Close other
+  applications to free memory and run the image again, or run it on the workstation. A main
+  memory error is never retried, because the CPU run needs the same memory.
+  `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the long retry back on purpose, and `GERMQUANT_DEVICE=cpu` runs Cellpose on the processor from the start.
 * SpotMAX (RAD-51 counting) is CPU-only on every platform; CuPy is not installed on the Mac.
 * Not applicable on a Mac: the Windows long-path handling (a no-op elsewhere), `quantify.bat`,
   the Docker / Apptainer images (Linux, CUDA).

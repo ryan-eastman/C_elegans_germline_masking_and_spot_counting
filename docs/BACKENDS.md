@@ -211,7 +211,10 @@ it was asked for.
 What did not change: a small call is retried once, with the old log line (`Cellpose failed on
 <device> (...); retrying on the CPU.`); where Cellpose is not installed (an `ImportError`),
 `method: auto` goes on with the classical watershed; a failure on a CPU device propagates without a
-retry, and `method: auto` then falls back; the first call and its success path are untouched.
+retry, and `method: auto` then falls back; with `GERMQUANT_DEVICE` set to `cuda`, `mps` or `auto`,
+the second attempt runs on the accelerator, and if it fails as well, `method: auto` finishes the
+image with the classical watershed and writes its completion marker; the first call and its success
+path are untouched.
 
 ### Built-in `nuclei3d` (experimental in-house 3D model)
 

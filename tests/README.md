@@ -138,8 +138,9 @@ gonads are built inside the fixtures.
   records them, prints and writes exactly what it did before when it meets none, and says so when a folder
   holds nothing else; `batch.screen_headers` opens each `.nd2` once, for its sizes alone
   (`input_guard.nd2_sizes`), and never another format; a multi-position `.nd2` is read as before, with a warning
-  and a record. `workflow/Snakefile` is checked by its text and by running its `_kept_indices` helper, since
-  snakemake is not installed for the tests: it filters its index list, never its file list. No real image, GPU
+  and a record. `workflow/Snakefile` is checked by its text and by running its `_kept_indices`, `_idx` and
+  `_done_files` helpers, since snakemake is not installed for the tests: it filters its index list, never its
+  file list, and screens once per process where the list is asked for, never in a job's parse. No real image, GPU
   or model: headers are dicts, a reader that would load pixels fails the test, and the multi-position test
   alone runs the pipeline, on the synthetic gonad of `test_end_to_end.py` with the classical segmenter.
 - `test_guard_cpu_retry.py`: the CPU retry gate of the built-in Cellpose backend (`germquant.segment.cpu_retry`;
@@ -155,9 +156,8 @@ gonads are built inside the fixtures.
   under `method: auto` too, through `segment_nuclei`, `planar.segment_planar`, `process_image` and a batch (an
   EXCEPTION row, no completion marker, `--resume` runs the image again). Both guard files clear
   `GERMQUANT_CPU_RETRY_MAX_TILES` and `GERMQUANT_DEVICE` in an autouse fixture, so a developer shell cannot
-  change their outcome. Five older retry tests (in `test_segment_backends.py`, `test_device.py`,
-  `test_packs_models.py` and `test_pack_knobs.py`) do not clear the first, and fail in a shell that exports it
-  as 0.
+  change their outcome, and the five older retry tests (in `test_segment_backends.py`, `test_device.py`,
+  `test_packs_models.py` and `test_pack_knobs.py`) clear both as well.
 - `test_peak_filter.py`: the exact replica of SpotMAX's minimum-distance peak filter
   (`germquant.spots.peak_filter`, `docs/PERFORMANCE.md`) against the installed SpotMAX function on
   random inputs with tied intensities, duplicate points and boundary distances, its fallback domain,
@@ -359,12 +359,12 @@ PowerShell, keeping the GPU out of it:
     $env:CUDA_VISIBLE_DEVICES = "-1"
     .venv\Scripts\python.exe -m pytest -q
 
-Mac or Linux, in the activated environment: `pytest -q`. The whole suite is 1727 tests;
-`pytest -q -m "not model"`, what CI and `scripts/t5_gate.py` run, passes 1716, skips 10 and deselects 1 in about
+Mac or Linux, in the activated environment: `pytest -q`. The whole suite is 1734 tests;
+`pytest -q -m "not model"`, what CI and `scripts/t5_gate.py` run, passes 1723, skips 10 and deselects 1 in about
 11 minutes on the workstation's CPU. The skips are the environment and opt-in skips of the lists above and
 below (the workstation pins, the POSIX twin of the long-path check, the real goldens, the Snakemake dry runs
 without `GERMQUANT_SNAKEMAKE`, the card with a real pack base, the training smoke, and the checkout style
-check, which runs on tranche 5 branch names only: on such a branch it is 1717 passed and 9 skipped). Useful
+check, which runs on tranche 5 branch names only: on such a branch it is 1724 passed and 9 skipped). Useful
 selections:
 
     pytest tests/test_golden.py -q        # just the numeric gate

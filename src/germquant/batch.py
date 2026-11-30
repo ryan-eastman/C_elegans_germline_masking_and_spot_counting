@@ -88,8 +88,9 @@ def discover_files(root: str | Path, glob: str = "**/*.nd2", exclude_patterns: l
     """Files to process, sorted, plus the (file, reason) pairs that were dropped. ``exclude_patterns``
     are filename globs (10x overviews, largeimage); ``exclusions`` are the study's Exclusions (a plain
     list of patterns is accepted too), matched against the image id (io.formats.image_stem).
-    No file is opened here: an overview scan whose name matches no pattern is left out afterwards,
-    from its header, by screen_headers.
+    No file is opened here: an .nd2 overview scan whose name matches no pattern is left out
+    afterwards, from its header, by screen_headers; one in another format is refused by
+    process_image when its turn comes.
 
     ``suffixes`` (io.input_suffixes, docs/DESIGN_system_packs.md 7.8) are the formats kept, matched on the whole
     format suffix in any letter case (io.formats.image_suffix: x.ome.tif is .ome.tif, never .tif). The default keeps

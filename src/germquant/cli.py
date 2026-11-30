@@ -88,7 +88,7 @@ from __future__ import annotations
 # torch (cuBLAS 12.8) and CuPy (cuBLAS 12.9, via the nvidia-*-cu12 wheels SpotMAX/CuPy pull in)
 # each ship their own cublas64_12.dll. On Windows the first one imported claims that DLL name for
 # the whole process; if CuPy wins, torch's batched GEMMs fail on the RTX 5090 (Blackwell/sm_120)
-# with CUBLAS_STATUS_INVALID_VALUE and Cellpose-SAM silently falls back to classical watershed.
+# with CUBLAS_STATUS_INVALID_VALUE and Cellpose-SAM fails or silently falls back to the watershed.
 # germquant.exe enters here, so importing torch first (before any SpotMAX/CuPy import) is the one
 # place that guarantees torch's cuBLAS loads first. See pipeline.py for the same guard (defence in
 # depth for `from germquant.pipeline import ...` used by scripts/notebooks).
@@ -1182,8 +1182,9 @@ def _batch(args) -> int:
         print(f"warning: {multi_position_note(f.name, n)}")
     if not files:
         if skipped:
-            print(f"Every file under {root} was skipped as an overview scan by its header (listed "
-                  f"above); nothing to process", file=sys.stderr)
+            print(f"Every file under {root} that was not left out by its name was skipped as an "
+                  f"overview scan by its header (listed above); nothing to process",
+                  file=sys.stderr)
             return 1
         what = f"files with the suffixes {', '.join(formats_kw['suffixes'])}" if formats_kw else ".nd2 files"
         print(f"No {what} matched {glob} under {root}", file=sys.stderr)

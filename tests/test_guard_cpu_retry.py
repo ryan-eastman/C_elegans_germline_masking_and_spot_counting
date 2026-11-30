@@ -169,6 +169,8 @@ def test_padding_and_tiles_along_as_literals():
     ((66, 2720, 2720), LAB, {}, 91_169),                        # 121 planes after the z resize
     ((89, 2720, 2720), LAB, {}, 98_436),
     ((1, 2720, 2720), LAB, {}, 70_889),                         # one camera plane as a 3D call
+    ((140, 2720, 2720), LAB, {}, 185_042),                      # 258 planes after the resize: tz 2
+    ((130, 20, 12), SMALL, {}, 324),                            # 260 + 20 * 2 + 12 * 2: tz 2
     (OVERVIEW, SCAN, {}, 13_738_270),                           # 32,190 + 6,843,520 + 6,862,560
     (OVERVIEW, SCAN, {"planar": True}, 32_190),
     ((1, 36992, 36992), SCAN, {}, 12_903_492),                  # the incident's second overview
@@ -243,7 +245,13 @@ def test_the_tile_count_equals_what_the_installed_cellpose_runs():
                                      ((5, 30, 12), (0.2, 0.2, 0.2), None),     # isotropic
                                      ((7, 33, 17), LAB, None),                 # int() of 12.9
                                      ((3, 20, 10), (0.2, 0.2, 0.2), 15.0),     # object diameter
-                                     ((3, 20, 10), (0.3, 0.2, 0.2), 20.0)):    # both
+                                     ((3, 20, 10), (0.3, 0.2, 0.2), 20.0),     # both
+                                     # more than one tile on an axis: z (resized to 260 planes),
+                                     # y, or two axes at once
+                                     ((130, 20, 12), SMALL, None),             # tz 2: 324
+                                     ((130, 260, 20), SMALL, None),            # tz 2, ty 2: 1,120
+                                     ((3, 300, 20), SMALL, None),              # ty 2: 352
+                                     ((2, 270, 260), (0.2, 0.2, 0.2), None)):  # ty 2, tx 2: 1,068
         got = cellpose_runs(shape, do_3d=True, anisotropy=spacing[0] / spacing[1],
                             diameter=diameter)
         assert got == R.cellpose_tiles(shape, spacing, diameter_px=diameter), (shape, spacing)
@@ -588,6 +596,29 @@ def test_the_retry_device_decides_what_the_gate_looks_at():
     assert R.refusal(ModuleNotFoundError("no cellpose"), OVERVIEW, SCAN) is None
 
 
+@pytest.mark.parametrize("env", ["mps", "gpu"])     # a device this machine lacks, an unknown name
+@pytest.mark.parametrize("branch", ["default", "planar"])
+def test_the_gate_adds_no_device_warning(monkeypatch, on_cuda, caplog, env, branch):
+    """The gate's own look at the retry device is quiet. With $GERMQUANT_DEVICE naming a device
+    that select_device warns about, a retried call warns as often as before the gate (the device
+    check and the old log line), and a declined call no more often (the device check and the device
+    it names)."""
+    monkeypatch.setenv("GERMQUANT_DEVICE", env)
+    planar_kw = {"planar": True} if branch == "planar" else {}
+    shape = (1, 8, 9) if planar_kw else (4, 8, 8)
+    for err, retried in ((RuntimeError(OOM), True), (MemoryError(ALLOC), False)):
+        calls = _fake_cellpose(monkeypatch, lambda n, pref, err=err: err if n == 1 else None)
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger="germquant.device"):
+            if retried:
+                _backend(np.zeros(shape, np.float32), SMALL, **planar_kw)
+            else:
+                with pytest.raises(R.CpuRetryDeclined):
+                    _backend(np.zeros(shape, np.float32), SMALL, **planar_kw)
+        assert len(calls) == (2 if retried else 1)
+        assert len(_lines(caplog, "germquant.device")) == 2, caplog.text
+
+
 # ---- the text --------------------------------------------------------------------------------
 
 def test_the_advice_fits_the_error():
@@ -598,11 +629,13 @@ def test_the_advice_fits_the_error():
 
     for err in (RuntimeError(OOM), RuntimeError("MPS backend out of memory (MPS allocated: 9 GB)"),
                 RuntimeError("CUDA error: Out Of Memory"),
+                RuntimeError("CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling cublasCreate"),
                 OutOfMemoryError("Tried to allocate 2 GiB")):
         text = R.message("cuda", err, why)
         assert "Free the graphics memory (close Imaris" in text and "GERMQUANT_DEVICE=cpu" in text
     # any other error: the error and the limit, without the advice about graphics memory
     for err in (ValueError("bsize != 256 is not supported for cpsam"), RuntimeError("cuDNN error"),
+                RuntimeError("CUDA error: CUBLAS_STATUS_INVALID_VALUE when calling cublasGemm"),
                 KeyError("encoder.cls_token")):
         text = R.message("cuda", err, why)
         assert "graphics memory" not in text and "Imaris" not in text
