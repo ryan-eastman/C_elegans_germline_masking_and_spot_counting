@@ -47,6 +47,11 @@ no quotes; leave it exactly as pasted and do not add quotes.
 
 Wherever this page says `you` in a path, it means your own user name on that computer.
 
+Some sections below, the list in "All the commands" near the end and the pages in `docs/` show a command
+only once, as `germquant ...`, not once per machine. When you type one, put `.venv\Scripts\germquant.exe`
+in place of `germquant` on Windows, or `.venv/bin/germquant` on a Mac, in the program's folder (step 2 of
+"Running from a terminal").
+
 ## The short version: one image, drag and drop
 
 Copy the image to your own computer first (the Desktop or an images folder). The results folder is
@@ -81,7 +86,8 @@ Mac:
    folder next to your image, named `yourimagename_results`.
 
 That is the whole procedure for a single RAD-51 image. The rest of this page explains the results,
-how to run many images, how to run other kinds of images, and what to do when something goes wrong.
+how to run many images, how to run other kinds of images and time-lapse movies, and what to do when
+something goes wrong.
 
 ## What you need
 
@@ -96,7 +102,8 @@ how to run many images, how to run other kinds of images, and what to do when so
 
 Use this when the point-and-click file does not work, when you want to choose where the results
 go, when your image is not the standard DAPI / SYP / RAD-51 panel, or when you want to process a
-whole folder.
+whole folder or a time-lapse movie (see "Time-lapse movies"). "All the commands" near the end lists
+every command the program has, one line each.
 
 1. Open the terminal.
    - Windows: click the Start menu, type `PowerShell`, click "Windows PowerShell". A blue window
@@ -170,7 +177,8 @@ Mac:
 writes one `batch_<table>.csv` per table next to `batch_summary.csv`: `batch_nuclei.csv`,
 `batch_spots.csv`, `batch_granules.csv`, `batch_coloc.csv`, `batch_image_summary.csv`, plus the
 tables of the optional stages (`batch_zones.csv`, `batch_partition.csv`, `batch_sc_tracks.csv`,
-`batch_sc_per_nucleus.csv`, `batch_mask_audit.csv`, `batch_granule_tail.csv`). Tables for stages
+`batch_sc_per_nucleus.csv`, `batch_mask_audit.csv`, `batch_granule_tail.csv`) and of the signal check
+(`batch_channel_crosstalk.csv`). Tables for stages
 you did not run are still written, with a header row and no data. Run it whenever you like, for
 example after reprocessing a few images.
 
@@ -236,7 +244,7 @@ Instead of `--config config/config.yaml` you can name a profile with `--profile`
 | `n2_sc` | adds the SC tracer for fragmentation (see `docs/SC_TRACING.md`) |
 | `ccw77_partition` | the SYP-3 / PGL-1 partition analysis: lamin envelopes, hand-traced staging, the Imaris-calibrated granule recipe, on top of `config/config_ccw77.yaml` |
 | `generic` | samples that are not a worm germline (cultured cells, yeast, sections): nuclei with the stock Cellpose model and puncta per nucleus, every worm stage off (see `docs/GENERIC_PROFILE.md`) |
-| `live_syp2` | live GFP::SYP-2 time-lapse series with no DNA stain: nuclei segmented on the GFP channel (`segmentation.nuclei.channel: central_element`), germline, axis and signal QC per timepoint, the fixed-image stains off; run with `--t all` (see `docs/TIMELAPSE.md`, which also has the training loop for a GFP nucleus model) |
+| `live_syp2` | live GFP::SYP-2 time-lapse series with no DNA stain: nuclei segmented on the GFP channel (`segmentation.nuclei.channel: central_element`), germline, axis and signal QC per timepoint, the fixed-image stains off; run with `--t all` (see "Time-lapse movies" below and `docs/TIMELAPSE.md`, which also has the training loop for a GFP nucleus model) |
 | `bench_log_tuned`, `bench_spotmax_tuned` | benchmark development profiles, not validated recipes: the experimental `log` spot backend and SpotMAX with the spot parameters chosen on the RAD-51 benchmark's train and val gonads (`docs/BENCHMARK.md`, "Tuning on train and val"); everything else as `config/config.yaml` |
 
 Windows:
@@ -276,17 +284,31 @@ for files without a pixel size, are described in `docs/PLANAR.md` ("Single-plane
 `germquant info IMAGE` says whether an image has a single plane. Single-plane time series are refused in this
 release.
 
+A 3D stack can also have its objects outlined on one projection or one plane while its spots are still counted
+in 3D (`segmentation.nuclei.project`); the default recipes of the `cultured_cells` and `budding_yeast` packs
+below work this way (`docs/PLANAR.md`, "Projected runs").
+
+### Using nucleus masks you already have
+
+If the nuclei (or cells) were already outlined in another program, such as Cellpose, Cell-ACDC or ilastik, a
+recipe can read those masks instead of segmenting: `segmentation.nuclei.labels_from` names each image's masks
+file, and everything after segmentation (measurements, spots, QC, tables) runs as usual. `docs/LABELS.md` shows
+the setting, the file formats it reads and what it refuses (a time-lapse among them).
+
 ### System packs (new in 0.2)
 
 A system pack bundles the recipes and pinned models for one kind of sample, picked by name:
 
     germquant pack list
+    germquant pack show celegans_germline
     germquant pack check celegans_germline
     germquant run GONAD.nd2 --pack celegans_germline --out results/GONAD
 
 `--pack celegans_germline` gives exactly the numbers and the config_hash of `--config config/config.yaml`;
-the run manifest also records the pack and the device. `germquant pack fetch-models ID` puts a pack's models
-in place (it reuses Cellpose's own cache when it can). `docs/PACKS.md` explains packs, where they live, how
+the run manifest also records the pack and the device. `germquant pack show ID` prints a pack's card: its
+recipes and their status, its models and how to cite it. `germquant pack fetch-models ID` puts a pack's models
+in place (it reuses Cellpose's own cache when it can), and `germquant pack install PATH` installs a pack someone
+gave you as a folder or zip. `docs/PACKS.md` explains packs, where they live, how
 to install one and how to make one.
 
 Two packs for other samples ship as provisional versions (0.1.0, not validated yet): `cultured_cells` (nuclei
@@ -295,6 +317,9 @@ and DNA repair foci) and `budding_yeast` (whole cells and spots). Each can fetch
     germquant pack fetch-models budding_yeast
     germquant pack fetch-example budding_yeast
     germquant run IMAGE --pack budding_yeast --out results/example
+
+`pack fetch-example` saves the image in your own user folder, not the program's folder, and prints its path
+(`IMAGE` above) and the `run` line for it.
 
 `germquant assemble` stacks images kept as one TIFF per channel into the one OME-TIFF germquant reads
 (`docs/PACKS.md`).
@@ -310,18 +335,31 @@ project from a pack, adds the images, sets the channel roles and the recipe's pa
 shows which are done, stale or failed. It runs the engine's own commands, below, so its numbers are those of a
 terminal run.
 
-From a terminal (the same commands on Windows and on a Mac, with the environment active):
+From a terminal (the same commands on Windows and on a Mac, typed as described under "Which computer, and how
+the commands are written"):
 
     germquant project new STUDY --pack cultured_cells --images "D:/scope/2026-10-20/*.ome.tif"
+    germquant project add STUDY MORE_IMAGES_FOLDER
     germquant project edit STUDY --role foci="Cy3 RAD-51" --dry-run
     germquant project run STUDY
     germquant project status STUDY
     germquant project collect STUDY
 
 `project run` skips the images already done, and `--shard 1/3` (with 2/3 and 3/3) splits a project over three
-jobs, for example a SLURM array; `project export-commands` writes these commands into a script.
+jobs, for example a SLURM array; `project export-commands` prints these commands, or writes them into a script
+with `--out FILE`. They are written for Linux, a Mac or SLURM unless you add `--shell ps1`, which writes them
+for Windows PowerShell. A movie in a project runs every timepoint, as `run --t all` does, into
+`results/<image_id>/t000/`, `t001/` and so on (see "Time-lapse movies").
 `docs/PROJECTS.md` explains the project folder, recipe edits and channel roles, project models, the run logs,
 status, Snakemake and moving a project to another computer.
+
+Spot settings can be tuned on a project's own images. Once the images have run, click every spot of a few
+nuclei in the napari plugin's Spot tuning dock, which saves them. Click all of them: in a nucleus you clicked,
+a real spot you left out counts as a false detection when the program finds it. Then run
+`germquant tune-spots --project STUDY`: it scores a range of thresholds against your clicks, saves the scores
+in the project's `tuning/` folder and prints the line that applies the best one,
+`germquant tune-spots --project STUDY --apply tuning/RUN_ID`. Applying it changes the project's recipe, so
+every image then has to run again (`docs/TUNING.md`).
 
 ### Segmentation only (no spot counting)
 
@@ -352,7 +390,11 @@ Mac:
 ```
 
 prints the channel names and the voxel size without loading the pixels. Use it whenever you are not
-sure which config to pick (next section).
+sure which config to pick (next section). For a movie it also prints a `timepoints` line: how many
+timepoints the file holds and, for an `.nd2`, how far apart they are. For an `.nd2` it also lists each
+channel's exposure, laser power, emission filter and camera mode as the file's own description records
+them. Check those against your own notes: the description can be wrong, for example by giving every
+channel the same exposure.
 
 ### Other file formats
 
@@ -364,9 +406,11 @@ active as in the setup sections below, run `uv pip install -e ".[readers]"` from
 bioio-ome-tiff`; the error message names the one you need). Every format comes out as the
 same stack (channel, z, y, x) with the voxel size in microns and the channel names as the file reports
 them, so the channel map matches by those names, and a file without a readable voxel size is flagged
-`voxel:UNREADABLE_assumed_isotropic_1um` exactly as an `.nd2` would be. One image per file for now: a
-time-lapse (more than one time point) or a file with several scenes or positions stops with a message
-asking for a single scene (time-lapse support is planned). `germquant info` and `germquant run` take
+`voxel:UNREADABLE_assumed_isotropic_1um` exactly as an `.nd2` would be. One scene per file: a file with
+several scenes or positions stops with a message asking you to split it into one scene per image. A
+time-lapse (more than one time point) is read one timepoint at a time with `--t` (see "Time-lapse movies").
+Without `--t` it stops with a message that the file is a time-lapse; where that message says `t=<index>`,
+type `--t` and the timepoint number. The time stamps of these files are not read yet. `germquant info` and `germquant run` take
 these files. `germquant batch` (and the Snakemake workflow) take a folder of them when the config lists their
 suffixes in `io.input_suffixes`, as `config/profiles/generic_2d.yaml` does; in a study profile of your own:
 
@@ -391,7 +435,8 @@ processes the `.nd2` files of the folder, as it always has.
 
 A sample sheet gives each image's design columns (genotype, sex, treatment, replicate and the others) when the
 file names do not follow the naming convention: `germquant batch FOLDER ... --samples samples.csv` (also on
-`germquant run` and `germquant collect`). docs/PROJECTS.md, "Sample sheet", describes the file.
+`germquant run` and `germquant collect`). docs/PROJECTS.md, "Sample sheet", describes the file. A movie cannot
+take one in this release (`run --t` refuses it).
 
 ### Checking the graphics chip is being used
 
@@ -441,6 +486,7 @@ Inside the results folder, every file starts with the image name followed by two
 | `..._montage.png` | The picture to look at every time: each channel, the nucleus outlines and the detected spots side by side. If this looks wrong, the numbers are wrong. |
 | `..._nuclei_labels.tif` | The 3D nucleus map, with the voxel size stored in the file. Load it into Imaris as Surfaces to check the segmentation. |
 | `..._spots.tif` | The detected spots as a 3D image on the same grid. Load it into Imaris as a channel (Edit, Add Channels) or run Imaris Spots on it (diameter about 0.4 um) to get Spots objects next to your Surfaces. |
+| `..._channel_crosstalk.csv` | The signal check: whether one channel leaks into another, in the nuclei, around them and in the cytoplasm. The same check adds each channel's background, noise and signal-to-noise to `..._image_summary.csv` (the `sig_` columns). See `docs/QC.md`. |
 | `..._stages.json`, `..._done.json` | Which stages ran, were skipped or failed, with timings; and the marker that says the run finished (batch `--resume` looks for it). |
 | `.parquet` copies | The same tables in a compact format for R or Python. |
 
@@ -489,6 +535,260 @@ same analysis now runs inside the pipeline as the `ccw77_partition` profile. Whe
 carried a live signal at all is recorded by the `partition_syp_snr` and `partition_measurable`
 columns of `..._image_summary.csv` (`docs/PARTITION_QC.md`).
 
+## Time-lapse movies (new in 0.2)
+
+A movie (a time-lapse) is the same z-stack recorded again and again, for example in live GFP::SYP-2
+imaging. germquant runs every timepoint of it as an ordinary image, measures how far the sample drifted
+between timepoints, and follows each nucleus from one timepoint to the next. This section assumes you
+have run a single image from a terminal.
+
+Use a Nikon `.nd2` movie: its header gives the number of timepoints and the time each was taken, so
+speeds come out per minute. The other formats ("Other file formats") can be read one timepoint at a time
+as well, but their time stamps are not read yet, and the movie steps were built and tried on `.nd2`
+movies. Copy the movie to your own computer first: every timepoint is read from it, which is slow over the
+network, and a few later options read it again. A movie can be tens of gigabytes, so check the free space
+first.
+
+Run a movie from a terminal with `--t`, as below, or in a project (see "Projects"), which runs every
+timepoint on its own. A project writes each movie to its `results/<image_id>/` folder; steps 4 to 6 below
+take that folder as `MOVIE_RESULTS`. If you drop an `.nd2` movie onto `quantify.bat` or `quantify.command`,
+run it without `--t`, or put it in a folder for `batch`, only its first timepoint is processed, as one
+ordinary image, and nothing warns you.
+
+Use the settings `--profile live_syp2`. A live worm has no DNA stain, so this profile finds the nuclei on
+the GFP::SYP-2 channel: the channel whose name contains `EGFP`, `GFP`, `488` or `477`. If the movie also
+has a brightfield channel (a name containing `Brightfield`, `BF`, `TD` or `Trans`), it is used to
+cross-check the drift. For every timepoint the profile keeps germline isolation, the gonad axis and each
+channel's background and signal-to-noise, which show the bleaching. It switches off the stages that need
+RAD-51, PGL-1, lamin or a hand-drawn pachytene line. A movie with another marker or other channels needs
+its own channel map; ask whoever maintains the tool. The same settings are in the C. elegans pack as
+`--pack celegans_germline --recipe live_syp2`.
+
+### How long it takes
+
+Each timepoint takes about as long as one image, so a movie of 25 timepoints runs overnight on the
+workstation, and longer on a Mac. That is why step 2 below checks one timepoint first. `register` and the
+tracking commands need no graphics card and are quick by comparison.
+
+### A first movie, step by step
+
+Open the terminal and go to the program's folder (steps 1 and 2 of "Running from a terminal").
+`MOVIE.nd2` stands for your movie and `MOVIE_RESULTS` for the folder of its results.
+
+1. Check the file. Look for a line starting `timepoints :`: it gives the number of timepoints and, for an
+   `.nd2`, the interval in seconds (without this line, the file holds a single timepoint). The hint on that
+   line, `t=<index>`, means `--t` on the command line, as in steps 2 and 3. Also look for a channel name
+   with GFP in it.
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe info "C:\path\to\MOVIE.nd2"
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant info /path/to/MOVIE.nd2
+   ```
+2. A quick check of the first timepoint only, at a quarter of the resolution:
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe run "C:\path\to\MOVIE.nd2" --profile live_syp2 --out "C:\path\to\MOVIE_CHECK" --t 0 --xy-stride 4
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant run /path/to/MOVIE.nd2 --profile live_syp2 --out /path/to/MOVIE_CHECK --t 0 --xy-stride 4
+   ```
+   writes a folder `t000` inside `MOVIE_CHECK` with the usual files of one image. Open its
+   `..._montage.png` and check that the nuclei are outlined on the GFP channel. This run is only for that
+   look; never use its numbers.
+3. The whole movie. Timepoints are numbered from 0: `--t all` runs every one, `--t 7` only timepoint 7,
+   `--t 0-24` a range.
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe run "C:\path\to\MOVIE.nd2" --profile live_syp2 --out "C:\path\to\MOVIE_RESULTS" --t all
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant run /path/to/MOVIE.nd2 --profile live_syp2 --out /path/to/MOVIE_RESULTS --t all
+   ```
+   processes the timepoints one after another, each into its own folder (`t000`, `t001` and so on). A
+   timepoint that fails is noted and the others carry on. The last lines say how many timepoints are done,
+   how many failed and how many passed QC, and name each failed one; then open `..._series_summary.csv`
+   (see "What a movie gives you"). If the run was interrupted or some timepoints failed, run the same line
+   again with `--resume` added: timepoints already finished with the same settings and the same nucleus
+   model are skipped.
+4. Measure the drift:
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe register "C:\path\to\MOVIE_RESULTS"
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant register /path/to/MOVIE_RESULTS
+   ```
+   writes `..._register_shifts.csv`, a table of how far the whole sample moved between timepoints, which
+   the next step subtracts. It changes no image and no table of the timepoints. Then read what it prints:
+   - The `quality` line: the second number (after the drift is taken out) should be well below the first.
+     If it is not, run the same line again with `--taper 0.25 --reference t0` added. `--taper 0.25` fades
+     out the edges of the field, and `--reference t0` measures every timepoint against the first one
+     instead of the one before.
+   - The number of capped steps: a step longer than 5 um is shortened to 5 um and counted as capped. If
+     you moved the stage or refocused by hand during the movie, a real step can be longer; see "Per-gap
+     caps and the acquisition record" in `docs/TIMELAPSE.md`.
+   - With a brightfield channel, a cross-check line measures the drift on it as well and counts the steps
+     where the two disagree; if it counts any, try the same `--taper 0.25 --reference t0` line. Without
+     brightfield it says the cross-check was skipped, which is fine.
+
+   If the germline slides along inside the worm, its front and back moving differently, run the first
+   line of this step once more with only `--mode piecewise` added (it cannot take `--reference t0`), and
+   add `--registration piecewise` to the line of step 5. (`register` is not `register-model`, which adds a
+   trained model to the model registry.)
+5. Follow the nuclei from timepoint to timepoint:
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe track-link "C:\path\to\MOVIE_RESULTS"
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant track-link /path/to/MOVIE_RESULTS
+   ```
+   writes `..._track_points.csv` and `..._tracks.csv` (see "What a movie gives you" below) and prints how
+   many tracks it made and how many are `full length` (followed through the whole movie). This default
+   gives each nucleus the identity of the nucleus it overlaps most at the timepoint before. It needs
+   nothing extra, but it cannot bridge a timepoint where a nucleus was missed.
+
+   Optional: on simulated movies, where every nucleus's identity is known, `--backend laptrack_flow` made
+   the fewest identity mistakes of the methods compared. It needs one more package, installed once in the
+   program's folder:
+
+   Windows:
+   ```
+   uv pip install -c constraints/desktop-2026-09.txt "laptrack==0.17.1"
+   ```
+   Mac:
+   ```
+   uv pip install -c constraints/mac-arm64-2026-09.txt "laptrack==0.17.1"
+   ```
+   Then run the `track-link` line of this step again with `--backend laptrack_flow` added; its two tables
+   replace those of the default. If it prints a line starting `note: the local consensus`, the movement at
+   the timepoints that line names may be larger than it searches, and its links there may be wrong: check
+   those timepoints in the strips of step 6.
+6. Look at the tracks:
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe track-strips "C:\path\to\MOVIE_RESULTS" --out "C:\path\to\MOVIE_STRIPS" --max-tracks 50
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant track-strips /path/to/MOVIE_RESULTS --out /path/to/MOVIE_STRIPS --max-tracks 50
+   ```
+   writes one picture per followed nucleus (here the first 50 tracks by number), with one tile per
+   timepoint and that nucleus in the middle of each tile. If the texture or the neighbours change suddenly
+   between two tiles, the track jumped to another nucleus there. A dark tile with a dash is a timepoint
+   where the track has no nucleus, and a slow dimming along the strip is bleaching. The number in each
+   picture's name is the track's `time_track_id`. These pictures are to a movie what the montage is to one
+   image. `--image file` gives sharper tiles but reads the movie again, so the movie must still be where it
+   was in step 3.
+7. Optional: stack the tables.
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe collect "C:\path\to\MOVIE_RESULTS"
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant collect /path/to/MOVIE_RESULTS
+   ```
+   writes `batch_nuclei.csv` and the other batch tables with every timepoint in them (their image ids end
+   in `_t000`, `_t001` and so on) and `batch_series_summary.csv`. The drift and track tables are already
+   one file per movie and are not stacked.
+
+### What a movie gives you
+
+In `MOVIE_RESULTS`, `...` stands for the movie's name, as in "Your results":
+
+| File or folder | What it is |
+|---|---|
+| `t000`, `t001`, ... | One ordinary results folder per timepoint, with the files described in "Your results"; the timepoint is part of every file name (`MOVIE_t007__nuclei.csv`). Each folder also keeps a small, coarse copy of the image (`..._ref_stride<k>.npy`) that the drift and strip steps read: do not delete these. |
+| `..._series_summary.csv` | Open this first. One row per timepoint: when it was taken, the nucleus counts, QC pass or fail, and each channel's background and signal-to-noise (the `sig_` columns), which show the bleaching. |
+| `..._series.json` | The record of the run: the timepoints asked for, finished and failed, and the settings. |
+| `..._register_shifts.csv` | From `register`: one row per timepoint with the step and the total drift in um, whether the step was capped, and the quality before and after. `--mode piecewise` writes `..._register_piecewise.csv`, one row per piece of the germline per timepoint. |
+| `..._track_points.csv` | From `track-link`: one row per nucleus per timepoint. `time_track_id` is the number that follows one nucleus through the movie (not `track_id`, which numbers SC fragments in other tables); `image_id` and `nucleus_id` find the same nucleus in that timepoint's `..._nuclei.csv`. |
+| `..._tracks.csv` | From `track-link`: one row per followed nucleus. It gives how many timepoints the nucleus was seen in (`n_points`), whether it was followed through the whole movie (`is_full_length`), its speed (`speed_um_per_min`), its movement along the gonad (`axis_velocity_um_per_min`) and how its SYP signal changed (`intensity_slope_norm_per_min`). The SYP change is measured against the other nuclei of the same timepoint, so bleaching cancels out. |
+
+`speed_um_per_min` and `axis_velocity_um_per_min` are measured after the drift is taken out. Drift measured
+on the GFP channel includes the average movement of the germline itself, so these two columns are movement
+relative to the rest of the germline (with `--registration piecewise`, relative to the germline nearby).
+The movement along the gonad as the microscope saw it, drift included, is `axis_velocity_raw_um_per_min`.
+
+### Checking the tracks by hand, and other trackers
+
+The strips show where a track jumped. To measure how often that happens, follow a few nuclei yourself.
+Pick them before anyone tunes the tracking settings, and while you compare settings look only at the
+scores of half of them (step 3), or the test is no longer blind.
+
+1. Let the program pick 16 nuclei at the first timepoint. This writes them, with their positions in um,
+   to `MOVIE__validation_picks.csv` in `MOVIE_RESULTS`:
+
+   Windows:
+   ```
+   .venv\Scripts\python.exe scripts\pick_validation_nuclei.py "C:\path\to\MOVIE_RESULTS"
+   ```
+   Mac:
+   ```
+   .venv/bin/python scripts/pick_validation_nuclei.py /path/to/MOVIE_RESULTS
+   ```
+2. Open the movie in Imaris, find each picked nucleus (check on one nucleus first that the positions
+   match), follow it, and add one row to that file for every later timepoint: `hand_track_id`,
+   `t_index`, `z_um`, `y_um`, `x_um`. Write germquant's timepoint numbers, which start at 0; Imaris
+   counts from 1.
+3. Score the tracks:
+
+   Windows:
+   ```
+   .venv\Scripts\germquant.exe track-validate "C:\path\to\MOVIE_RESULTS" --points "C:\path\to\MOVIE_RESULTS\MOVIE__validation_picks.csv"
+   ```
+   Mac:
+   ```
+   .venv/bin/germquant track-validate /path/to/MOVIE_RESULTS --points /path/to/MOVIE_RESULTS/MOVIE__validation_picks.csv
+   ```
+   prints PASS or FAIL and writes `..._track_validation.csv`, one row per point you followed. The
+   worksheet's details and the pass thresholds are in `docs/TIMELAPSE.md`, "Validating the linking".
+
+   To compare tracking settings (the default against `--backend laptrack_flow`, rigid against
+   piecewise), add `--set constraint` to this line: it scores only the half of the picks marked
+   `constraint`. Score the setting you chose once with the plain line, which also judges the `holdout`
+   half that nobody has looked at.
+
+To track in another program instead, `track-export` writes the movie's nucleus labels as a Cell-ACDC
+folder, and `track-import` turns a result from Cell-ACDC, TrackMate or Imaris into the same two track
+tables (an Imaris table needs `--time-base 1`, since Imaris counts timepoints from 1). The tables hold
+whichever of `track-link` and `track-import` ran last. `docs/TIMELAPSE.md`, "Tracking", shows both
+commands.
+
+### Before you trust movie numbers
+
+- No tracking result has been checked against nuclei followed by hand yet. Every step is tested on small
+  made-up movies, and the tracking methods were compared on simulated movies in which every nucleus's
+  identity is known; that says which method does better, not how often it is right on a real movie. Look
+  at the strips, and follow a few nuclei by hand (above), before you report speeds or tracks.
+- No nucleus model trained on live GFP images ships yet. `live_syp2` uses the model trained on DAPI,
+  which can split one nucleus's SYP signal into several objects, so treat the nucleus counts and outlines
+  of each timepoint as approximate and check the montages. In these runs `volume_um3` follows the SYP
+  signal, not the nuclear envelope, and the DNA columns are empty. `docs/TIMELAPSE.md` ("Segmenting
+  without DAPI") shows how to train a model on your own movies.
+- An `.nd2` that holds several stage positions is read as its first position only.
+- A movie in a format other than `.nd2` has no time stamps yet, so its "per minute" columns are per
+  timepoint.
+
+Everything else is in `docs/TIMELAPSE.md`: the other registration and linking options, exchanging tracks
+with Cell-ACDC, TrackMate and Imaris, the worksheet for nuclei followed by hand, and training a nucleus
+model for live images.
+
 ## If something breaks
 
 On either machine:
@@ -519,7 +819,23 @@ On either machine:
   image is probably flooded with signal or an artefact. The run keeps only the brightest candidate
   spots (`spots.max_spot_candidates`, 30000) so it still finishes, but the spot count of that image
   is a floor, not a measurement. If you only need the segmentation, rerun with `--no-spots`.
-- Anything else: copy the red text and send it to whoever maintains the tool.
+- A movie gave results for one timepoint only: it was dropped onto the point-and-click file, run without
+  `--t`, or run with `batch`. Run it as in "Time-lapse movies".
+- `REFUSED:` when running a movie: it was given something a movie cannot take in this release, and the
+  message says which: a sample sheet (`--samples`), post-stages that are switched on (extra measurement
+  steps another installed package adds, `--post-stages`), settings that read nucleus masks from files, or
+  settings that run images as single planes. No timepoint has run yet; run it again without that.
+- "--resume applies to a time series": on `run`, `--resume` works only together with `--t` (a movie). For
+  a folder of single images, use `batch` with `--resume`.
+- `track-link` stops with a long error whose last line says "the laptrack_flow backend needs the
+  timelapse extra": install it once as shown in step 5 of "Time-lapse movies", or leave out `--backend` to
+  use the default.
+- `register` says "no reference volumes": the small image copies a movie run keeps are missing. Run the
+  same `run ... --t all` line again with `--resume` added; it writes them back without redoing the
+  segmentation (the movie must still be where it was).
+- Anything else: copy the red text and send it to whoever maintains the tool, together with what
+  `--version` prints (`.venv\Scripts\germquant.exe --version` on Windows, `.venv/bin/germquant --version`
+  on a Mac).
 
 Windows:
 
@@ -562,6 +878,11 @@ SLURM steps are in `docs/HPC_ALPINE.md`; the batch workflow is `workflow/Snakefi
 `alpine` and `slurm` folders in `config/profiles/` are its job settings (passed to Snakemake with
 `--workflow-profile`, not to `--profile`).
 
+A project runs there too: `project export-commands STUDY --shards N` writes the job lines for a SLURM array,
+or Snakemake runs one job per image with `--config project=/path/to/STUDY` (`docs/PROJECTS.md`, "Shards and
+SLURM" and "Snakemake"). For a movie, use a project or `run --t`: `batch` and the folder workflow process a
+movie as its first timepoint only.
+
 ## Getting the nucleus model (both machines)
 
 The trained nucleus model is a single file, 1.2 GB, named exactly `germline_nuclei_combined` with
@@ -582,6 +903,11 @@ It downloads the file into `models/models/` inside the program's folder, checks 
 and prints "verified and installed". Run it again any time; if the file is already there and
 correct it says so and downloads nothing. If you were given the file some other way, put it at
 `models/models/germline_nuclei_combined` yourself and run the same command to check it.
+
+A model you trained yourself and added with `register-model` (a profile then names it in
+`segmentation.nuclei.cellpose_model`) is checked the same way with `get-model NAME`, which never downloads
+it. `docs/TRAINING.md` shows how to train one on your own images: export slices from finished runs
+(`export-training`), correct them, then `train-nuclei` and `register-model`.
 
 ## Setting up a Windows computer (one time, for a lab tech)
 
@@ -606,8 +932,9 @@ Requirements: 64-bit Windows, an NVIDIA GPU (RTX 30, 40 or 50 series), about 10 
    name your card and print a line starting with "OK".
 7. Test the whole thing by dragging a small `.nd2` onto `quantify.bat`.
 
-Linux and cluster installs use the Dockerfile or `apptainer.def`; `environment.yml` and
-`pixi.toml` pin the same environment.
+Linux and cluster installs use the Dockerfile or `apptainer.def` (built from the Dockerfile's image), which
+install the workstation's pinned versions (`constraints/desktop-2026-09.txt`). `environment.yml` and
+`pixi.toml` are older descriptions and do not pin the same versions.
 
 ## Setting up a Mac (one time)
 
@@ -680,6 +1007,109 @@ counting runs on the processor on every machine. The technical details (device c
   each file rather than assuming it.
 - GPU, graphics chip, Metal, CUDA: the part of the computer that does the nucleus segmentation
   quickly. NVIDIA cards are driven through CUDA (Windows, cluster), Apple chips through Metal.
+- Time-lapse, movie, series: the same z-stack recorded again and again, for example every 5 minutes;
+  one file holds every recording.
+- Timepoint: one of those recordings. germquant numbers them from 0 and names their results folders
+  `t000`, `t001` and so on.
+- Drift, registration: how far the worm or the microscope stage moved between timepoints, and the
+  program measuring it. Here registration writes a table of shifts; it never moves or changes the images.
+- Track: one nucleus followed from timepoint to timepoint. Its number is `time_track_id`. Linking is the
+  program joining each nucleus to the same nucleus at the next timepoint.
+- Profile, recipe: a short settings file that says which steps run and with which values. Profiles are in
+  `config/profiles/`; the settings files inside a system pack are called recipes.
+
+## All the commands
+
+Every command is typed after the program, in the program's folder: `.venv\Scripts\germquant.exe NAME` on
+Windows, `.venv/bin/germquant NAME` on a Mac. Add `--help` after any command to see all its options;
+`--version` on its own prints the version of the code, its git commit and the Python it runs on. The last
+column names the section of this page, or the page in `docs/`, that explains the command.
+
+### Everyday use
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `info` | Print an image's channels, voxel size and timepoints without loading the pixels | "Checking what is in an image" |
+| `run` | Process one image; with `--t`, the chosen timepoints of a movie | "Running from a terminal", "Time-lapse movies" |
+| `batch` | Process every image under a folder (a movie: its first timepoint only) | "A whole folder at once" |
+| `collect` | Stack the per-image tables of a results folder into `batch_<table>.csv` files | "Stacking the results of a batch" |
+| `check-gpu` | Confirm the NVIDIA card or the Mac's graphics chip is visible | "Checking the graphics chip is being used" |
+| `get-model` | Download and check the nucleus model (1.2 GB), or check one you registered | "Getting the nucleus model" |
+
+### Staging by hand
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `trace` | Draw the pachytene line on each finished image in a pop-up window | "Staging pachytene by hand" |
+| `restage` | Recompute the pachytene zones from the saved lines, without reprocessing | "Staging pachytene by hand" |
+
+### Movies
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `register` | Measure a finished movie's drift as a table of shifts; changes no image | "Time-lapse movies" |
+| `track-link` | Follow each nucleus across timepoints; writes the track points and tracks tables | "Time-lapse movies" |
+| `track-strips` | One picture per track, one tile per timepoint, to check identities by eye | "Time-lapse movies" |
+| `track-validate` | Score the tracks against nuclei followed by hand; prints PASS or FAIL | "Time-lapse movies", `docs/TIMELAPSE.md` |
+| `track-export` | Write a movie's nucleus labels as a Cell-ACDC folder, to track there | `docs/TIMELAPSE.md` |
+| `track-import` | Bring tracks made in TrackMate, Imaris or Cell-ACDC into the same tables | `docs/TIMELAPSE.md` |
+
+### Packs
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `pack list` | List the system packs this program finds, with their recipes | "System packs", `docs/PACKS.md` |
+| `pack show` | Print a pack's card: its recipes and their status, models, citation | "System packs", `docs/PACKS.md` |
+| `pack check` | Say whether a recipe can run on this computer, with every fix when not | "System packs", `docs/PACKS.md` |
+| `pack fetch-models` | Put the models a recipe needs in place, checking every file | "System packs", `docs/PACKS.md` |
+| `pack fetch-example` | Download a pack's public example image, checked, as one OME-TIFF | "System packs", `docs/PACKS.md` |
+| `pack install` | Install a pack folder or zip that someone gave you | `docs/PACKS.md` |
+| `pack derive` | Turn a model trained in a project into a pack of your own | `docs/PACKS.md`, "Derived packs" |
+| `pack verify` | For pack makers: check a pack's manifest and checksum file | `docs/PACKS.md` |
+| `pack build-sums` | For pack makers: rewrite a pack folder's checksum file | `docs/PACKS.md` |
+| `pack lint` | For pack makers: check a pack against the pack rules | `docs/PACKS.md` |
+| `pack golden` | For pack makers: run a recipe's reference test on the pack's synthetic example | `docs/PACKS.md` |
+| `assemble` | Stack one TIFF per channel into the one OME-TIFF germquant reads | `docs/PACKS.md`, "Images with one file per channel" |
+
+### Project folders
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `project new` | Make a project folder for one study from a pack, with its images | "Projects", `docs/PROJECTS.md` |
+| `project add` | Add more image files, folders or patterns to a project | "Projects", `docs/PROJECTS.md` |
+| `project edit` | Change a project's recipe settings, channel roles, stages or run settings | "Projects", `docs/PROJECTS.md` |
+| `project run` | Run the project's images that are not done yet (a movie: every timepoint) | "Projects", `docs/PROJECTS.md` |
+| `project status` | Show each image as done, stale (with the reason), failed or missing | "Projects", `docs/PROJECTS.md` |
+| `project collect` | Stack the project's tables into `results/batch_<table>.csv` | "Projects", `docs/PROJECTS.md` |
+| `project export-commands` | Print, or write to a file, the commands that run the project, for a cluster | "Projects", `docs/PROJECTS.md` |
+| `project use-model` | Name a model trained in the project in the project's recipe | `docs/PROJECTS.md`, `docs/TRAINING.md` |
+| `project rounds` | List the project's training rounds, or start a new one | `docs/PROJECTS.md`, `docs/TRAINING.md` |
+| `project unlock` | Remove a stuck project lock, given the host and process id holding it | `docs/PROJECTS.md` |
+
+### Training and tuning
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `export-training` | Write image and label slices from finished runs, for correcting by hand | `docs/TRAINING.md` |
+| `import-labels` | Add labels drawn in another program (Cellpose GUI, Cell-ACDC, ilastik) as training pairs | `docs/TRAINING.md` |
+| `train-nuclei` | Train a Cellpose nucleus model on corrected pairs; writes a card with hold-out scores | `docs/TRAINING.md` |
+| `train-curve` | Train on growing subsets of the pairs to see how much data helps (slow) | `docs/TRAINING.md` |
+| `register-model` | Add a trained model to the registry so a profile can name it (not `register`) | "Getting the nucleus model", `docs/TRAINING.md` |
+| `tune-spots` | Choose a project's spot settings from spots you clicked, then apply them | "Projects", `docs/TUNING.md` |
+| `prep-training` | Older route: export DAPI slices from `.nd2` files to annotate from scratch | `docs/ANNOTATION.md` |
+| `finetune` | Older route: fine-tune Cellpose through its own command line; writes no model card | `docs/ANNOTATION.md` |
+
+The older route (`prep-training`, `finetune`) is kept as it was; the current one is `export-training`, then
+`train-nuclei` and `register-model`.
+
+### Benchmark and developer tools
+
+| Command | What it is for | Explained in |
+|---|---|---|
+| `validate` | Compare a pipeline table or label image with hand-scored truth | `docs/ANNOTATION.md`, section 5 |
+| `imaris-truth` | Read Imaris Spots, Surfaces and nucleus masks from an `.ims` into truth files | `docs/IMARIS_TRUTH.md` |
+| `train-spots` | Experimental, benchmark only: train the net3d RAD-51 spot detector | `docs/BENCHMARK.md`, "net3d" |
+| `train-nuclei3d` | Experimental, benchmark only: train the nuclei3d 3D nucleus model | `docs/BENCHMARK.md`, "nuclei3d" |
 
 ## For developers
 
@@ -689,10 +1119,11 @@ colocalization, and the optional stages (lamin envelope, mask audit, hand-trace 
 partition coefficient, lit fraction, extra spot instances); write tidy CSV and Parquet tables with
 provenance and render a QC montage. The stage list and switches are in `src/germquant/stages.py`;
 the code is a Python package under `src/germquant/` (`cli.py`, `pipeline.py`, `device.py`,
-`models_registry.py`, and one sub-package per stage: `io`, `segment`, `germline`, `envelope`,
+`models_registry.py`, and one sub-package or module per stage: `io`, `segment`, `germline`, `envelope`,
 `axis`, `staging`, `spots`, `sc`, `granule`, `coloc`, `partition`, `measure`, `qc`, `render`,
-`validate`); `schema.py` declares every output column (append-only). The roadmap that produced this
-layout is `docs/ROADMAP_modular_pipeline.md`.
+`validate`, plus `timelapse` for the movie loop, drift registration and tracking); `schema.py` declares
+every output column (append-only). The roadmap that produced this layout is
+`docs/ROADMAP_modular_pipeline.md`.
 
 Driving it from code: `germquant.api` is the stable surface for GUIs, notebooks and other packages
 (`api.run(image, config=..., profile=..., out=..., overrides=...)` is the function `germquant run`
@@ -707,8 +1138,9 @@ train/val/test split of the 12 N2 gonads in `tests/golden/rad51_split.json`, wha
 and is not, the metrics, the win conditions, the competitors and the stop rule),
 `docs/COLOCALIZATION.md` (the coloc stage), `docs/PARTITION_QC.md` (the
 partition measurability columns and flag), `docs/SC_TRACING.md` (the SC
-tracer), `docs/MAC_METAL.md` (Apple Silicon), `docs/ANNOTATION.md` (annotating nuclei and
-fine-tuning the Cellpose model), `docs/BACKENDS.md` (pluggable nucleus segmentation and spot detection
+tracer), `docs/MAC_METAL.md` (Apple Silicon), `docs/ANNOTATION.md` (the older route of annotating nuclei and
+fine-tuning the Cellpose model with `prep-training` and `finetune`; `docs/TRAINING.md` is the current one),
+`docs/BACKENDS.md` (pluggable nucleus segmentation and spot detection
 backends: the contracts, `segmentation.nuclei.backend` and `spots.backend`, the experimental `log`
 baseline), `docs/GENERIC_PROFILE.md` (the generic profile for samples that are not a worm germline),
 `docs/QC.md` (the per-channel acquisition record read from the .nd2 description, exposure, laser power,
@@ -717,9 +1149,12 @@ the wrong settings), `docs/HPC_ALPINE.md` (cluster runs), `docs/BENCHMARK.md` (t
 `germquant.benchmark`, `scripts/benchmark_spots.py` and `scripts/benchmark_nuclei3d.py`, scoring the spot
 detector and the 3D nucleus segmentation against the Imaris expert truth gonad by gonad),
 `docs/TIMELAPSE.md` (time series: reading one timepoint of an .nd2 or OME-TIFF series with `t=<index>`,
-what the header reports about the time axis, how a timepoint run is named and recorded, the `live_syp2`
-profile, the `segmentation.nuclei.channel` key, and the training loop for a nucleus model without DAPI:
-`export-training`, `train-nuclei`, `register-model`), `docs/TRAINING.md` (the training loop on any system:
+what the header reports about the time axis, how a timepoint run is named and recorded, the series loop
+`run --t` with its series record and tables, drift registration with `register` (rigid and piecewise),
+tracking with `track-export`, `track-link`, `track-import` and `track-strips`, validating the linking against
+hand-followed nuclei with `track-validate`, the `live_syp2` profile, the `segmentation.nuclei.channel` key,
+and the training loop for a nucleus model without DAPI: `export-training`, `train-nuclei`,
+`register-model`), `docs/TRAINING.md` (the training loop on any system:
 `export-training` by run geometry, `import-labels`, `train-nuclei` with its model card, `train-curve`),
 `docs/PACKS.md` (system packs), `docs/PROJECTS.md` (projects, the sample sheet and Snakemake), `docs/PLANAR.md`
 (single-plane images and projected runs), `docs/LABELS.md` (labels from files), `docs/TUNING.md` (spot tuning
@@ -743,21 +1178,18 @@ or data, and `tests/test_golden.py` guards the numbers against the frozen refere
 (`tests/README.md` explains the markers, the opt-in real-data comparison and how the same suite runs
 on GitHub Actions, `.github/workflows/ci.yml`). Pinned environments:
 `constraints/desktop-2026-09.txt` (workstation), `constraints/mac-arm64-2026-09.txt` (Apple
-Silicon), `constraints/ci-cpu-2026-10.txt` (continuous integration, CPU).
+Silicon), `constraints/ci-cpu-2026-10.txt` (continuous integration, CPU),
+`constraints/ci-mac-arm64-2026-10.txt` (continuous integration, Apple Silicon) and
+`constraints/readers-2026-10.txt` (the TIFF and OME-TIFF readers). Of these, only the two
+continuous-integration files pin laptrack, the `timelapse` extra that `track-link` needs for its
+`laptrack` and `laptrack_flow` backends.
 
-Other CLI commands: `validate` (compare a pipeline table or label image with hand-scored ground
-truth), `imaris-truth` (read the expert Spots, Surfaces and nucleus masks out of an Imaris `.ims`
-project into truth files in our frame, `docs/IMARIS_TRUTH.md`), `prep-training` (export DAPI slices
-for annotation), `finetune` (fine-tune the Cellpose model on a labelled folder), `export-training`
-(paired 2D images and labels from a run's own segmentation, for correction, by the run's geometry: xy, xz and
-yz slices of a 3D run, the 2D image of a projected run, the plane of a single-plane run), `import-labels`
-(labels drawn in another program, written as training pairs), `train-nuclei` (train a Cellpose nucleus model on
-corrected pairs in process, split by image or series, with a model card and hold-out F1), `train-curve` (a
-learning curve over nested subsets of the pairs), `register-model` (add a trained model to the registry so a
-profile can name it in `segmentation.nuclei.cellpose_model`; `docs/TRAINING.md`), `tune-spots` (spot settings
-tuned from truth points in a project, `docs/TUNING.md`), `project` (`docs/PROJECTS.md`), `check-gpu`,
-`get-model` (release assets and registered local models), `collect`, `trace`, `restage`. Run the program
-with `--help` for the options.
+Other CLI commands: every command, the benchmark and developer ones included, is listed in "All the
+commands" above. `run` and `batch` also take `--post-stages FILE`, the measurement steps another installed
+package adds after each image (none ships with germquant, and a movie refuses them; `docs/POST_STAGES.md`).
+`python -m germquant.packs ...`, `python -m germquant.project ...` and `python -m germquant.post_stages list |
+write` do pack, project and post-stage work without loading torch (`docs/PACKS.md`, `docs/PROJECTS.md`, "The
+light entry", `docs/POST_STAGES.md`). Run the program with `--help` for the options.
 
 ## Citing
 
