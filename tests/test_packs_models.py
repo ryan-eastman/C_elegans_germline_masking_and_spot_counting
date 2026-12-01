@@ -290,6 +290,7 @@ def test_cellpose_backend_first_call_is_the_old_line(monkeypatch):
     monkeypatch.setattr(N, "_cellpose", fake_cellpose)
     monkeypatch.setattr(device, "available", lambda: {"cuda": True, "mps": False})
     monkeypatch.delenv("GERMQUANT_DEVICE", raising=False)
+    monkeypatch.delenv("GERMQUANT_CPU_RETRY_MAX_TILES", raising=False)
     calls.clear()
     fail_first = True
     out = SB.cellpose_backend(dna, (1.0, 0.2, 0.2), model="models/m", diameter_um=3.0, device="cuda", cfg_section={})
@@ -323,6 +324,7 @@ def test_opt_in_cellpose_path_records_a_cpu_fallback(monkeypatch):
     monkeypatch.setattr(N, "_cellpose", fake_3d)
     monkeypatch.setattr(device, "available", lambda: {"cuda": True, "mps": False})
     monkeypatch.delenv("GERMQUANT_DEVICE", raising=False)
+    monkeypatch.delenv("GERMQUANT_CPU_RETRY_MAX_TILES", raising=False)
     plane = np.zeros((1, 4, 4), np.float32)
     vol = np.zeros((2, 4, 4), np.float32)
     diam = {"cellpose": {"object_diameter_um": 4.0}}

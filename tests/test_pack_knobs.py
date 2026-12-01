@@ -176,6 +176,7 @@ def test_the_planar_and_diameter_branches_keep_the_cpu_retry(monkeypatch):
     monkeypatch.setattr(N, "_cellpose", fake_3d)
     monkeypatch.setattr(D, "available", lambda: {"cuda": True, "mps": False})
     monkeypatch.delenv("GERMQUANT_DEVICE", raising=False)
+    monkeypatch.delenv("GERMQUANT_CPU_RETRY_MAX_TILES", raising=False)
     out = B.cellpose_backend(np.zeros((1, 8, 9), np.float32), (0.4, 0.2, 0.2), model="m", diameter_um=3.0,
                              device="cuda", cfg_section={}, planar=True)
     assert out.shape == (1, 8, 9)

@@ -43,6 +43,12 @@ An unknown backend name raises `UnknownBackendError` under `auto` and `cellpose`
 of available names in the message: a misspelt name is a config error, never a silent switch to the
 fallback.
 
+The table has one exception. When the built-in `cellpose` backend fails on an accelerator and does
+not start its retry on the CPU ("The CPU retry of the built-in `cellpose`" below says when), its
+`CpuRetryDeclined` error leaves the segment stage under every method, `auto` included: the image
+fails and is not finished with the classical watershed. Every other failure of a backend under
+`auto` still ends in the watershed, a retry that ran and failed again included.
+
 ### Which channel is segmented
 
 `segmentation.nuclei.channel` names the channel ROLE the segment stage hands to the backend. Every
@@ -144,9 +150,71 @@ given that keyword, and a projected run that selects it is refused before any pi
 
 | name | implementation |
 |---|---|
-| `cellpose` | `germquant.segment.backends.cellpose_backend`: `nuclei._cellpose` (Cellpose-SAM in 3D, anisotropy from the spacing, the fine-tuned germline model) with the explicit device from `germquant.device` and one retry on the CPU when the accelerator fails (out of memory, an operator Metal cannot run). In a projected run it makes the 2D call, `nuclei._cellpose_2d` (`model.eval(plane, channel_axis=None)`, the same model and retry). Its one key of its own, `segmentation.nuclei.cellpose.object_diameter_um` (default null), passes Cellpose diameter = d / dy pixels in both calls; unset, both calls are exactly the validated ones. A value that is not a positive number stops the image before any stage, under every method (`germquant.recipe_keys`), because under `method: auto` an error inside the call would only switch the run to the classical fallback |
+| `cellpose` | `germquant.segment.backends.cellpose_backend`: `nuclei._cellpose` (Cellpose-SAM in 3D, anisotropy from the spacing, the fine-tuned germline model) with the explicit device from `germquant.device` and, when the accelerator fails (out of memory, an operator Metal cannot run), one retry on the CPU if the call is small enough for one (the next section). In a projected run it makes the 2D call, `nuclei._cellpose_2d` (`model.eval(plane, channel_axis=None)`, the same model and retry). Its one key of its own, `segmentation.nuclei.cellpose.object_diameter_um` (default null), passes Cellpose diameter = d / dy pixels in both calls; unset, both calls are exactly the validated ones. A value that is not a positive number stops the image before any stage, under every method (`germquant.recipe_keys`), because under `method: auto` an error inside the call would only switch the run to the classical fallback |
 | `classical` | `germquant.segment.backends.classical_backend`: `nuclei._classical`, Gaussian smoothing, Li threshold and a distance-transform watershed, all spacing-aware. No model and no GPU; a baseline, not a substitute for the fine-tuned model on crowded pachytene nuclei. It runs unchanged on the one plane of a projected run |
 | `nuclei3d` | EXPERIMENTAL, never the default: `germquant.segment.backends.nuclei3d_backend`, the in-house 3D U-Net of `germquant.segment.nuclei3d` (below) |
+
+### The CPU retry of the built-in `cellpose`
+
+When Cellpose fails on an accelerator (CUDA or Metal), the backend can run the same call once more
+on the CPU. Until November 2026 it always did, whatever the size of the call, and one such retry
+stalled a batch for 13.5 hours. The retry is now started only when it is worth starting
+(`germquant/segment/cpu_retry.py`):
+
+- Only for a small call: at most 2,000 Cellpose network tiles. The count comes from the shape of
+  the call alone, as Cellpose 4.2 tiles an image for Cellpose-SAM: tiles of 256 x 256 pixels that
+  overlap by a tenth, and for a 3D call the planes of three orientations after the z resize by
+  dz / dy. The 2D call on one 2720 x 2720 camera frame is 169 tiles and is retried. A full-size
+  z-stack (76 planes of 2720 x 2720) is 94,380 tiles and is not, and neither is a quick look at
+  that stack with `--xy-stride 2` (22,470 tiles) or `--xy-stride 4` (6,000). The processor's rate
+  was never measured; the incident bounds it below 0.67 tiles per second on the lab workstation,
+  so 2,000 tiles is about an hour there.
+- Never after a main memory error (a Python `MemoryError`; numpy's reads "Unable to allocate
+  ..."): the CPU run builds the same arrays in the same main memory. Running out of graphics memory
+  is a different error (`torch.OutOfMemoryError`, a `RuntimeError`) and goes by the tile budget.
+
+`GERMQUANT_CPU_RETRY_MAX_TILES` changes the limit: a whole number of tiles, `0` for no retry at
+all, or `unlimited` for a retry whatever the size, which is the old behaviour except that a main
+memory error is still not retried. Any other value is reported with a warning and the default is
+used. Like `GERMQUANT_DEVICE` it is an environment variable because it describes the machine: it
+enters no config hash, no stage hash and no record, and no number in any table depends on it. It
+does not limit a run that is started on the CPU on purpose (`GERMQUANT_DEVICE=cpu`,
+`segmentation.nuclei.device: cpu`, or a machine without an accelerator): there the first call is
+the CPU call, and its failure is not retried, as before.
+
+The budget applies where the retry would really run. `GERMQUANT_DEVICE` overrides the device of the
+retry too, so with the variable set to `cuda`, `mps` or `auto` on a machine with an accelerator
+(`germquant project run` sets it for its run when the project or the caller names a device) the
+second attempt runs on the accelerator again, as it always did, and no tile budget applies; only a
+main memory error is refused there.
+
+A declined retry is logged once and fails the image:
+
+```
+WARNING germquant.segment.backends: Cellpose failed on cuda (OutOfMemoryError: CUDA out of memory. ...); not retrying on the CPU: the CPU run would need about 94,380 Cellpose network tiles, which takes many hours to days on a processor; a CPU retry is started only for up to 2,000 tiles (GERMQUANT_CPU_RETRY_MAX_TILES changes the limit)
+```
+
+The duration is named from 20,000 tiles on; for a smaller call beyond the limit the reason gives
+the count and the limit only. The backend raises `CpuRetryDeclined` (a `RuntimeError`,
+`germquant.segment.cpu_retry`) with that explanation and what to do:
+after an out-of-memory error of the accelerator, free the graphics memory (close Imaris and any
+other program that uses it) and run the image again; after a main memory error, close the programs
+that hold main memory, or check the size of the image with `germquant info`. This is the one
+backend error that `method: auto` does not answer with the classical watershed: `segment_nuclei`
+and `planar.segment_planar` re-raise it under every method. The segment stage is fatal, so
+`germquant run` ends with the error; `germquant batch` writes the row `EXCEPTION:Cellpose failed on
+cuda (...) and was not retried on the CPU: ...` to `batch_summary.csv` and goes on with the next
+image; no completion marker is written, so `germquant batch --resume` runs the image again. After a
+declined retry an image is never finished with watershed labels in the place of the Cellpose labels
+it was asked for.
+
+What did not change: a small call is retried once, with the old log line (`Cellpose failed on
+<device> (...); retrying on the CPU.`); where Cellpose is not installed (an `ImportError`),
+`method: auto` goes on with the classical watershed; a failure on a CPU device propagates without a
+retry, and `method: auto` then falls back; with `GERMQUANT_DEVICE` set to `cuda`, `mps` or `auto`,
+the second attempt runs on the accelerator, and if it fails as well, `method: auto` finishes the
+image with the classical watershed and writes its completion marker; the first call and its success
+path are untouched.
 
 ### Built-in `nuclei3d` (experimental in-house 3D model)
 

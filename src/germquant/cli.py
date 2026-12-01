@@ -88,7 +88,7 @@ from __future__ import annotations
 # torch (cuBLAS 12.8) and CuPy (cuBLAS 12.9, via the nvidia-*-cu12 wheels SpotMAX/CuPy pull in)
 # each ship their own cublas64_12.dll. On Windows the first one imported claims that DLL name for
 # the whole process; if CuPy wins, torch's batched GEMMs fail on the RTX 5090 (Blackwell/sm_120)
-# with CUBLAS_STATUS_INVALID_VALUE and Cellpose-SAM silently falls back to classical watershed.
+# with CUBLAS_STATUS_INVALID_VALUE and Cellpose-SAM fails or silently falls back to the watershed.
 # germquant.exe enters here, so importing torch first (before any SpotMAX/CuPy import) is the one
 # place that guarantees torch's cuBLAS loads first. See pipeline.py for the same guard (defence in
 # depth for `from germquant.pipeline import ...` used by scripts/notebooks).
@@ -923,7 +923,16 @@ def _run(args) -> int:
         kw["post_stages"] = post           # passed on only when there is one (D40)
     # germquant.api.run is the one path to a results folder: a GUI or a notebook calling it with the same
     # settings writes the same files (process_image writes run_manifest.json itself)
-    res = run(args.nd2, config=cfg, out=args.out, xy_stride=args.xy_stride, z_range=args.z_range, **kw)
+    from .input_guard import InputRefused
+
+    try:
+        res = run(args.nd2, config=cfg, out=args.out, xy_stride=args.xy_stride,
+                  z_range=args.z_range, **kw)
+    except InputRefused as e:
+        # the image was refused from its header, before any pixel was read (a stitched overview
+        # scan): the message and exit code 2, as for every other refusal, and no traceback
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return 2
     mark = "✓" if res["qc_pass"] else "⚠"
     print(f"\n{mark} {res['image_id']}: {res['n_nuclei']} nuclei, qc_pass={res['qc_pass']}")
     if res["qc_flags"]:
@@ -1127,6 +1136,7 @@ def _batch(args) -> int:
     import pandas as pd
 
     from . import batch as B
+    from .input_guard import multi_position_note
     from .io.formats import image_stem
     from .pipeline import process_image
 
@@ -1160,7 +1170,22 @@ def _batch(args) -> int:
             # one image id twice in one folder (io.input_suffixes): in two formats (x.nd2 and x.tif), or in one
             # format where the file system tells letter case apart (x.tif and x.TIF)
             print(f"left out {f.name}: {why}")
+    # the header screen (batch.screen_headers; germquant.input_guard): a stitched overview scan is
+    # left out here, whatever its name, before any pixel is read and before a model is touched, and
+    # a file that holds several stage positions is announced. A batch that meets neither prints and
+    # writes what it always has
+    files, skipped, multi = B.screen_headers(files, cfg)
+    for f, why in skipped:
+        print(f"skipped {f.name}: {why}")
+    dropped = dropped + skipped
+    for f, n in multi:
+        print(f"warning: {multi_position_note(f.name, n)}")
     if not files:
+        if skipped:
+            print(f"Every file under {root} that was not left out by its name was skipped as an "
+                  f"overview scan by its header (listed above); nothing to process",
+                  file=sys.stderr)
+            return 1
         what = f"files with the suffixes {', '.join(formats_kw['suffixes'])}" if formats_kw else ".nd2 files"
         print(f"No {what} matched {glob} under {root}", file=sys.stderr)
         return 1
@@ -1192,6 +1217,13 @@ def _batch(args) -> int:
     batch_extra = {"n_files": len(files), "input_root": str(root), "excluded": [str(f) for f, _ in dropped],
                    "xy_stride": int(args.xy_stride), "model_sha256": model_sha,
                    "enabled_stages": B.enabled_stage_names(cfg)}
+    if skipped:
+        # files left out by the header screen, each with its reason; the key is written only then
+        # (their paths are in "excluded" above as well, and "n_files" counts the files processed)
+        batch_extra["skipped_by_header"] = [{"file": str(f), "reason": why} for f, why in skipped]
+    if multi:
+        # files that hold several stage positions, of which the first is read; written only then
+        batch_extra["multi_position"] = [{"file": str(f), "positions": n} for f, n in multi]
     if getattr(cfg, "pack_record", None):
         # batch --pack: the pack and runtime records go into the batch-root manifest, the only manifest a
         # batch writes (process_image gets it as prov); a --config batch writes exactly what it always has
@@ -1264,6 +1296,7 @@ def _batch(args) -> int:
         counts = B.collect(out_root, image_ids={image_stem(f) for f in files}, extra_rows=failed, outlier_factor=factor,
                            **({} if sheet is None else {"sample_sheet": sheet}))
         print(f"\nDone. Resumed batch collected: {counts}. Summary -> {out_root / 'batch_summary.csv'}")
+        _print_screen_recap(skipped, multi)
         return 0
     summaries = B.apply_framing_qc(summaries, factor)
     pd.DataFrame(summaries, columns=B.SUMMARY_COLS).to_csv(long_path(out_root / "batch_summary.csv"), index=False)
@@ -1273,7 +1306,21 @@ def _batch(args) -> int:
         # both paths quoted, so the line pastes as one command when a folder name holds a space
         print(f"  the sheet's own columns ({', '.join(sheet.extra_columns)}) are joined into the batch tables by "
               f"`germquant collect \"{out_root}\" --samples \"{args.samples}\"`")
+    _print_screen_recap(skipped, multi)
     return 0
+
+
+def _print_screen_recap(skipped: list, multi: list) -> None:
+    """The last lines of a batch that met a stitched overview scan or a file with several stage
+    positions (batch.screen_headers): how many, and where the run manifest names them. Each such
+    file was named before the first image; these lines repeat the count after the Done line, where
+    a long console ends. Nothing is printed for a batch that met neither."""
+    if skipped:
+        print(f"{len(skipped)} file(s) skipped as overview scans by their headers (named above and "
+              f"in run_manifest.json under skipped_by_header).")
+    if multi:
+        print(f"{len(multi)} file(s) with more than one stage position: only the first position of "
+              f"each was analysed (run_manifest.json, multi_position).")
 
 
 def _traces_path(cfg, args) -> Path:

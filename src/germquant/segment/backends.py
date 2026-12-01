@@ -56,11 +56,23 @@ class UnknownBackendError(LookupError):
 
 def cellpose_backend(dna, spacing, *, model, diameter_um, device, cfg_section, planar=False) -> np.ndarray:
     """The Cellpose-SAM path: ``nuclei._cellpose`` with the explicit device from ``germquant.device``
-    (honours ``$GERMQUANT_DEVICE``) and one retry on the CPU when the accelerator fails (out of memory,
-    an operator Metal cannot run). ``cfg_section`` is read for one opt-in key only,
+    (honours ``$GERMQUANT_DEVICE``) and, when the accelerator fails (out of memory, an operator
+    Metal cannot run), one retry on the CPU if the call is small enough for one (below).
+    ``cfg_section`` is read for one opt-in key only,
     ``cellpose.object_diameter_um``; every other Cellpose knob is an argument. The first call is the old
     line exactly (rule R3); only after a CPU retry is "cpu" recorded in
     ``germquant.device.SEGMENT_DEVICE_USED``, which a pack run reports as post_run.segment_device_used.
+
+    The gate of the retry (``segment/cpu_retry.py``). After a failure on an accelerator the same
+    call runs once more on the CPU only when that is worth starting: for at most 2,000 Cellpose
+    network tiles ($GERMQUANT_CPU_RETRY_MAX_TILES changes the limit), which a 2D call on a camera
+    frame or a small crop is and a full-size z-stack, about 94,000 tiles, is not; and never after a
+    MemoryError, because the CPU run needs the same main memory. Otherwise one warning says why and
+    ``CpuRetryDeclined`` leaves the backend, which segment_nuclei and planar.segment_planar re-raise
+    under every method: the image fails, and method auto does not go on with the classical
+    watershed. The tile budget applies when the retry would run on the CPU; with $GERMQUANT_DEVICE
+    set to an accelerator the second attempt runs there, as before. An ImportError takes the old
+    path as well.
 
     Two opt-in branches (docs/PLANAR.md), both taken by ``_cellpose_opt_in`` with the same CPU retry and
     the same device record: ``planar=True`` (a projected or single-plane run hands over one plane,
@@ -82,6 +94,16 @@ def cellpose_backend(dna, spacing, *, model, diameter_um, device, cfg_section, p
     except Exception as e:  # accelerator trouble: the same model on the CPU first
         if select_device(device) == "cpu":
             raise
+        from . import cpu_retry              # the gate: is the retry on the CPU worth starting?
+
+        # an accelerator when $GERMQUANT_DEVICE names one (quiet: the line above has warned)
+        retry_dev = select_device("cpu", quiet=True)
+        why = cpu_retry.refusal(e, np.shape(dna), spacing, retry_device=retry_dev)
+        if why:
+            failed_on = select_device(device)
+            log.warning("Cellpose failed on %s (%s: %s); not retrying on the CPU: %s", failed_on,
+                        type(e).__name__, e, why)
+            raise cpu_retry.CpuRetryDeclined(cpu_retry.message(failed_on, e, why)) from e
         log.warning("Cellpose failed on %s (%s: %s); retrying on the CPU.", select_device(device),
                     type(e).__name__, e)
         labels = nuclei._cellpose(dna, spacing, model, diameter_um, device_pref="cpu")
@@ -109,7 +131,9 @@ def _cellpose_opt_in(dna, spacing, *, model, diameter_um, device, planar: bool, 
     """The opt-in branch of cellpose_backend: the 2D call of a projected or single-plane run (``planar``,
     ``nuclei._cellpose_2d`` on the one plane of the (1, Y, X) input, returning (1, Y, X) labels) and/or the
     object diameter (``diameter_px``, passed as Cellpose's diameter). The same retry on the CPU as the
-    default branch when the accelerator fails."""
+    default branch when the accelerator fails, behind the same gate (``cpu_retry.refusal``, here
+    with the tile count of the 2D call or of the rescaled image): a call beyond the tile budget and
+    a MemoryError are not retried and leave as ``CpuRetryDeclined``."""
     from ..device import select_device
     from . import nuclei  # looked up at call time, so a test can monkeypatch the Cellpose calls
 
@@ -128,6 +152,17 @@ def _cellpose_opt_in(dna, spacing, *, model, diameter_um, device, planar: bool, 
     except Exception as e:  # accelerator trouble: the same model on the CPU first
         if select_device(device) == "cpu":
             raise
+        from . import cpu_retry              # the gate: is the retry on the CPU worth starting?
+
+        # an accelerator when $GERMQUANT_DEVICE names one (quiet: the line above has warned)
+        retry_dev = select_device("cpu", quiet=True)
+        why = cpu_retry.refusal(e, np.shape(dna), spacing, planar=planar, diameter_px=diameter_px,
+                                retry_device=retry_dev)
+        if why:
+            failed_on = select_device(device)
+            log.warning("Cellpose failed on %s (%s: %s); not retrying on the CPU: %s", failed_on,
+                        type(e).__name__, e, why)
+            raise cpu_retry.CpuRetryDeclined(cpu_retry.message(failed_on, e, why)) from e
         log.warning("Cellpose failed on %s (%s: %s); retrying on the CPU.", select_device(device),
                     type(e).__name__, e)
         labels = call("cpu")

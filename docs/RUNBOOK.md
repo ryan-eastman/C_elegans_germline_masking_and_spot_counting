@@ -42,8 +42,16 @@ the otsu/effect-size optimum shifts with image statistics. See [SPOTMAX_VALIDATI
 ```powershell
 .venv\Scripts\germquant.exe batch "E:\...\folder_of_gonads" --config config\config.yaml --out results_batch
 ```
-Skips the `10x`/`largeimage` overviews, mirrors the input tree, and writes `batch_summary.csv`
-(one row per image + QC flags). Snakemake (`workflow/Snakefile`) does the same on HPC/SLURM.
+Skips overview scans (by the names `10x` and `largeimage`, and by the file header whatever the name),
+mirrors the input tree, and writes `batch_summary.csv` (one row per image + QC flags). Snakemake
+(`workflow/Snakefile`) does the same on HPC/SLURM.
+
+The header rule: one plane of 20 megapixels or more is a stitched scan, not a z-stack. Each file skipped
+this way is printed with its reason (`skipped NAME: overview_scan: one plane of ... pixels (... megapixels),
+not a z-stack`) and listed in the batch's `run_manifest.json` under `skipped_by_header`; `germquant run` on
+such a file stops at once with `REFUSED: ...` and exit code 2 (see [PLANAR.md](PLANAR.md), "Stitched
+overview scans"). A file that holds several stage positions is processed as its first position only: the
+batch prints a warning and lists the file under `multi_position`. Split it into one file per position first.
 
 ## 4. Validate / re-calibrate against Imaris
 ```powershell

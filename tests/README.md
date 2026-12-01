@@ -126,6 +126,38 @@ gonads are built inside the fixtures.
   `golden/single_plane_legacy/` (made on the base code before P2b changed anything), `golden/synthetic_2d/`,
   `golden/synthetic_labels/`, `golden/synthetic_sheet/`, `golden/synthetic_tune/` and `golden/synthetic_post/`;
   the pins file also gains the config hash of `config/profiles/generic_2d.yaml`.
+- `test_guard_headers.py`: the header rules of `germquant.input_guard` (docs/PLANAR.md, "Stitched overview
+  scans"), added after a stitched 10x overview stalled a lab batch on 2026-11-17. On header dicts: the two
+  headers of that incident are overview scans, a z-stack, a camera plane and a multi-position file are not, the
+  bound is one plane of 20 megapixels, and a thin or odd header never matches and never raises; the rule is on
+  for every shipped 3D recipe and off for the three that segment a 2D image (generic_2d and the default recipes
+  of the two outside packs), as it is with `io.planar`, a projection or labels from files. Through the engine:
+  `process_image` refuses an overview between the header read and the pixel read, before any model, and
+  otherwise makes exactly the reader calls it always has; `germquant run` prints `REFUSED:` and returns 2, and
+  `run --t` fails each timepoint; `germquant batch` leaves such files out before the first image, prints and
+  records them, prints and writes exactly what it did before when it meets none, and says so when a folder
+  holds nothing else; `batch.screen_headers` opens each `.nd2` once, for its sizes alone
+  (`input_guard.nd2_sizes`), and never another format; a multi-position `.nd2` is read as before, with a warning
+  and a record. `workflow/Snakefile` is checked by its text and by running its `_kept_indices`, `_idx` and
+  `_done_files` helpers, since snakemake is not installed for the tests: it filters its index list, never its
+  file list, and screens once per process where the list is asked for, never in a job's parse. No real image, GPU
+  or model: headers are dicts, a reader that would load pixels fails the test, and the multi-position test
+  alone runs the pipeline, on the synthetic gonad of `test_end_to_end.py` with the classical segmenter.
+- `test_guard_cpu_retry.py`: the CPU retry gate of the built-in Cellpose backend (`germquant.segment.cpu_retry`;
+  docs/BACKENDS.md, "The CPU retry of the built-in `cellpose`"). The tile arithmetic as literals (a camera plane
+  169, a full-size stack 94,380, the two overview scans of the incident) and against the installed Cellpose: its
+  padding, its tiling, and the whole count from Cellpose's own loop with a counting stand-in for the network
+  (these skip without cellpose or torch; no model is built or loaded). A main memory error is never retried,
+  whatever the limit; a call beyond the 2,000 tile budget is not retried and a small one is retried exactly
+  once, in the default, the planar and the object diameter branch (a full-size stack is a zero-copy view of one
+  number); `GERMQUANT_CPU_RETRY_MAX_TILES` (unset, a number, 0, unlimited, nonsense); the old paths (an
+  ImportError, a CPU device, success, an estimate that fails); `GERMQUANT_DEVICE` sending the retry to an
+  accelerator, where no budget applies; the advice that fits the error; and a declined retry failing the image
+  under `method: auto` too, through `segment_nuclei`, `planar.segment_planar`, `process_image` and a batch (an
+  EXCEPTION row, no completion marker, `--resume` runs the image again). Both guard files clear
+  `GERMQUANT_CPU_RETRY_MAX_TILES` and `GERMQUANT_DEVICE` in an autouse fixture, so a developer shell cannot
+  change their outcome, and the five older retry tests (in `test_segment_backends.py`, `test_device.py`,
+  `test_packs_models.py` and `test_pack_knobs.py`) clear both as well.
 - `test_peak_filter.py`: the exact replica of SpotMAX's minimum-distance peak filter
   (`germquant.spots.peak_filter`, `docs/PERFORMANCE.md`) against the installed SpotMAX function on
   random inputs with tied intensities, duplicate points and boundary distances, its fallback domain,
@@ -327,11 +359,13 @@ PowerShell, keeping the GPU out of it:
     $env:CUDA_VISIBLE_DEVICES = "-1"
     .venv\Scripts\python.exe -m pytest -q
 
-Mac or Linux, in the activated environment: `pytest -q`. The whole suite is 1557 tests;
-`pytest -q -m "not model"`, what CI and `scripts/t5_gate.py` run, passes 1547, skips 9 and deselects 1 in about
+Mac or Linux, in the activated environment: `pytest -q`. The whole suite is 1734 tests;
+`pytest -q -m "not model"`, what CI and `scripts/t5_gate.py` run, passes 1723, skips 10 and deselects 1 in about
 11 minutes on the workstation's CPU. The skips are the environment and opt-in skips of the lists above and
 below (the workstation pins, the POSIX twin of the long-path check, the real goldens, the Snakemake dry runs
-without `GERMQUANT_SNAKEMAKE`, the card with a real pack base, the training smoke). Useful selections:
+without `GERMQUANT_SNAKEMAKE`, the card with a real pack base, the training smoke, and the checkout style
+check, which runs on tranche 5 branch names only: on such a branch it is 1724 passed and 9 skipped). Useful
+selections:
 
     pytest tests/test_golden.py -q        # just the numeric gate
     pytest -q -m "not model"              # what CI runs

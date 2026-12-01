@@ -13,7 +13,7 @@ from __future__ import annotations
 # torch (ships cuBLAS 12.8) and CuPy (pulls cuBLAS 12.9 via the nvidia-*-cu12 wheels) each carry
 # their own cublas64_12.dll. Whichever is imported first claims that DLL name for the whole
 # process. If CuPy wins, torch's bf16/fp32 *batched* GEMMs fail on Blackwell (sm_120) with
-# CUBLAS_STATUS_INVALID_VALUE, and segment_nuclei silently drops from Cellpose-SAM to the
+# CUBLAS_STATUS_INVALID_VALUE, and segment_nuclei fails or silently drops from Cellpose-SAM to the
 # classical watershed fallback (different, worse masks). Importing torch HERE — before any
 # SpotMAX/CuPy import happens during a run — makes torch's cuBLAS load first and win.
 try:
@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import provenance, qc, schema
+from . import input_guard, provenance, qc, schema
 from .axis import linearize_germline
 from .config import Config
 from .fsutil import long_path
@@ -238,7 +238,7 @@ def read_input_metadata(path: str | Path) -> dict:
     return read_image_metadata(path)
 
 
-def _read_input(path: Path, *, xy_stride: int, z_range, t=None, read_fn=None):
+def _read_input(path: Path, *, xy_stride: int, z_range, t=None, read_fn=None, check=None):
     """Header and pixels of the input image: ``(metadata dict, Stack)``.
 
     An ``.nd2`` goes through this module's ``read_nd2_metadata`` and ``read_stack`` names: the functions
@@ -248,10 +248,26 @@ def _read_input(path: Path, *, xy_stride: int, z_range, t=None, read_fn=None):
     is passed on only when given, so a fixed image makes exactly the calls it always has. ``read_fn`` (None
     by default) replaces both readers with ``read_fn(path, xy_stride=, z_range=[, t=]) -> (meta, Stack)``:
     the pack golden runner reads a pack's OME-TIFF example with tifffile through it, where bioio is absent
-    (germquant.packs_golden)."""
+    (germquant.packs_golden).
+
+    ``check`` (None by default) is called with the header between the header read and the pixel
+    read, so a file can be refused from its header before a pixel is loaded
+    (input_guard.header_check: a stitched overview scan raises InputRefused). The two reader calls,
+    their order and their keywords are the ones made without it. It is not used together with
+    ``read_fn``."""
     kw = {} if t is None else {"t": t}
     if read_fn is not None:
         return read_fn(path, xy_stride=xy_stride, z_range=z_range, **kw)
+    if check is not None:
+        # the header, the check, then the pixels: the reader names, the order and the keywords
+        # of the two lines below, with the check in between
+        if image_format(path) == "nd2":
+            meta = read_nd2_metadata(path, **kw)
+            check(meta)
+            return meta, read_stack(path, xy_stride=xy_stride, z_range=z_range, **kw)
+        meta = read_image_metadata(path, **kw)
+        check(meta)
+        return meta, read_image(path, xy_stride=xy_stride, z_range=z_range, **kw)
     if image_format(path) == "nd2":
         return read_nd2_metadata(path, **kw), read_stack(path, xy_stride=xy_stride, z_range=z_range, **kw)
     return read_image_metadata(path, **kw), read_image(path, xy_stride=xy_stride, z_range=z_range, **kw)
@@ -313,6 +329,18 @@ def process_image(
     the file's voxel size in every run kind. Without these keys the run is exactly what it was. A single-plane
     run with ``t`` is refused (planar.PLANAR_SERIES_REFUSED).
 
+    A stitched overview scan is refused from its header (germquant.input_guard, rule O): under a
+    recipe that would segment a single plane as a z-stack (io.planar and
+    segmentation.nuclei.project at their defaults, no labels_from), one plane of
+    input_guard.OVERVIEW_MIN_PLANE_PX pixels or more raises input_guard.InputRefused, an
+    UnsupportedImageError, after the header read and before any pixel is read or a model is
+    resolved. With ``t`` each timepoint of such a file is refused the same way. Every other image
+    makes the reader calls it always has, and a run with ``read_fn`` is not checked. An ``.nd2``
+    that holds several stage positions is still read as its first one: a fixed image logs a
+    warning (a timepoint, ``t``, does not: a series would repeat it for each one), and the run
+    records ``multi_position`` {positions, position_read} in its geometry (run_manifest.json,
+    ``__stages.json``). Only such a file does; no table, done marker or hash changes.
+
     ``read_fn`` (None by default) replaces the image reader (see ``_read_input``); only the pack golden runner
     passes one. A run whose config carries a pack record (``api.resolve_config(pack=...)``, ``--pack``) also
     records the pack and the runtime in run_manifest.json and ``<image_id>__stages.json`` and the device
@@ -345,9 +373,20 @@ def process_image(
     t_read = time.perf_counter()
     acq_expected = expected_settings(cfg)   # a bad acquisition.expected section fails here, before any pixel is read ({} when absent)
     if read_fn is None:
-        meta, stack = _read_input(nd2_path, xy_stride=xy_stride, z_range=z_range, t=t)
+        # a stitched overview scan is refused from its header, between the header read and the
+        # pixel read (input_guard, rule O). guard is None under a recipe the rule cannot act on,
+        # and the keyword is passed only when there is one, so such a run makes today's call (D40)
+        guard = input_guard.header_check(cfg, nd2_path)
+        meta, stack = _read_input(nd2_path, xy_stride=xy_stride, z_range=z_range, t=t,
+                                  **({} if guard is None else {"check": guard}))
     else:
         meta, stack = _read_input(nd2_path, xy_stride=xy_stride, z_range=z_range, t=t, read_fn=read_fn)
+    # an .nd2 that holds several stage positions is read as its first one
+    # (io/nd2_reader.read_stack). The read is not changed: a fixed image says so here (a timepoint
+    # does not, a series would repeat it for each one), and the run geometry records it below
+    n_positions = input_guard.positions(meta)
+    if n_positions > 1 and t is None:
+        log.warning(input_guard.multi_position_note(nd2_path.name, n_positions))
     role_to_idx, ch_flags = cfg.channel_map.resolve(meta["channel_names"])
     flags += ch_flags
     dapi_present = role_to_idx.get("dna") is not None
@@ -452,6 +491,10 @@ def process_image(
         # the timepoint enters the run geometry (manifest, stage record) and the marker ONLY for a series
         run_geometry["t_index"] = int(t)
         run_geometry["t_seconds"] = _t_seconds_of(meta, t)
+    if n_positions > 1:
+        # a file with several stage positions: which one was read enters the run geometry
+        # (manifest, stage record) ONLY then, and never a table, the marker or a hash
+        run_geometry["multi_position"] = {"positions": n_positions, "position_read": 0}
     pack_record = getattr(cfg, "pack_record", None)
     if pack_record:
         # a pack run: the pack and the runtime enter the run geometry (manifest, stage record), never a table,

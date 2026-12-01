@@ -18,6 +18,7 @@ import logging
 import numpy as np
 
 from .backends import DEFAULT_BACKEND, get_backend
+from .cpu_retry import CpuRetryDeclined
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +38,9 @@ def segment_nuclei(
     """Return (label_img (Z,Y,X) int32, method_used). `device`: cuda | mps | cpu | auto (None = auto,
     overridden by $GERMQUANT_DEVICE). On an accelerator failure (an operator Metal cannot run, out of
     memory) the same model is retried once on the CPU before the classical fallback is considered.
+    The built-in Cellpose backend starts that retry only for a small call and never after a main
+    memory error (segment/cpu_retry.py); when it declines, its CpuRetryDeclined is re-raised here
+    under every method, auto included, so the image fails and no watershed labels stand in for it.
 
     `backend` names the segmenter that `method` 'cellpose' and 'auto' run (docs/BACKENDS.md): the
     default 'cellpose' is the Cellpose-SAM path above, 'classical' the watershed, and any other name
@@ -57,6 +61,8 @@ def segment_nuclei(
                          cfg_section=section)
             labels = _check_labels(labels, dna.shape, name)
             return _drop_small(labels, spacing, min_volume_um3), name
+        except CpuRetryDeclined:
+            raise
         except Exception as e:
             if method == "cellpose":
                 raise
@@ -89,6 +95,8 @@ def _cellpose(dna, spacing, model_name, diameter_um, device_pref: str | None = N
         model loads via `pretrained_model=<path>`.
     method='auto' swallows any failure here and falls back to the classical watershed; only
     method='cellpose' re-raises (see segment_nuclei).
+    One case is not swallowed: after a failure on an accelerator the backend may decline the retry
+    on the CPU (segment/cpu_retry.py), and then the image fails under every method.
     `diameter_px` (None by default, so the call below is exactly the validated one) is the opt-in
     segmentation.nuclei.cellpose.object_diameter_um in pixels (backends.object_diameter_px); when set it is
     the only addition, diameter = diameter_px, which makes Cellpose rescale the volume by 30 / diameter.

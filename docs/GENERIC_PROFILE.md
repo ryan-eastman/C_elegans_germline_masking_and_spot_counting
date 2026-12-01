@@ -145,6 +145,10 @@ granule and coloc stages off and a filename regex that matches nothing. Its area
 it uses (`io.voxel_size_um` sets it for an uncalibrated file), what it records and what it refuses (time
 series, and the 3D-only stages and backends).
 
+The 3D profile `generic.yaml` does not take a very large single plane: one plane of 20 megapixels or more is
+refused as a stitched overview scan before any pixel is read, and the message points to `generic_2d`
+(`docs/PLANAR.md`, "Stitched overview scans"). A stack, and a single plane of camera size, run as before.
+
 Windows:
 ```
 .venv\Scripts\germquant.exe run "C:\path\to\YOUR_IMAGE.ome.tif" --profile generic_2d --out "C:\path\to\RESULTS_FOLDER"

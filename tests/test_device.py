@@ -83,5 +83,6 @@ def test_accelerator_failure_retries_on_cpu(monkeypatch):
     monkeypatch.setattr(N, "_cellpose", fake_cellpose)
     monkeypatch.setattr(D, "available", lambda: {"cuda": False, "mps": True})
     monkeypatch.delenv("GERMQUANT_DEVICE", raising=False)
+    monkeypatch.delenv("GERMQUANT_CPU_RETRY_MAX_TILES", raising=False)
     _labels, method = N.segment_nuclei(np.zeros((4, 8, 8), np.float32), (0.4, 0.2, 0.2), method="cellpose", min_volume_um3=0.0)
     assert method == "cellpose" and seen == [None, "cpu"]

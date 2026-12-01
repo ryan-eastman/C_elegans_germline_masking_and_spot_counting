@@ -2,7 +2,9 @@
 resume keyed on the completion marker, and the collect step that stacks per-image tables.
 
 Shared by `germquant batch`, `germquant collect` and workflow/Snakefile so the three never disagree on
-which images are in a study or on what "already done" means.
+which images are in a study or on what "already done" means. Discovery goes by file name alone;
+screen_headers then leaves out the stitched overview scans it recognises from the .nd2 headers,
+whatever their names, and lists the files that hold several stage positions (germquant.input_guard).
 """
 from __future__ import annotations
 
@@ -86,6 +88,9 @@ def discover_files(root: str | Path, glob: str = "**/*.nd2", exclude_patterns: l
     """Files to process, sorted, plus the (file, reason) pairs that were dropped. ``exclude_patterns``
     are filename globs (10x overviews, largeimage); ``exclusions`` are the study's Exclusions (a plain
     list of patterns is accepted too), matched against the image id (io.formats.image_stem).
+    No file is opened here: an .nd2 overview scan whose name matches no pattern is left out
+    afterwards, from its header, by screen_headers; one in another format is refused by
+    process_image when its turn comes.
 
     ``suffixes`` (io.input_suffixes, docs/DESIGN_system_packs.md 7.8) are the formats kept, matched on the whole
     format suffix in any letter case (io.formats.image_suffix: x.ome.tif is .ome.tif, never .tif). The default keeps
@@ -161,6 +166,51 @@ def discover_options(cfg, out_root: str | Path | None = None) -> dict:
     if out_root is not None:
         kw["skip_root"] = Path(out_root)
     return kw
+
+
+def screen_headers(files, cfg, *, read_header=None) -> tuple[list, list[tuple], list[tuple]]:
+    """The header screen of a batch, after discover_files and before any image is processed:
+    ``(kept, skipped, multi)``. ``kept`` are the files to process, in the given order. ``skipped``
+    holds ``(file, reason)`` for every stitched overview scan, recognised from its header whatever
+    its name (germquant.input_guard, rule O: one plane of input_guard.OVERVIEW_MIN_PLANE_PX pixels
+    or more), with the reason a batch prints and records ("overview_scan: one plane of 36992 x
+    39440 pixels (1459 megapixels), not a z-stack"). ``multi`` holds ``(file, n_positions)`` for
+    every kept .nd2 that holds several stage positions, of which only the first is read.
+    `germquant batch` and workflow/Snakefile call it, so the two leave out the same files.
+
+    Only .nd2 files are opened, each exactly once per call, through ``read_header`` (None: the
+    sizes-only read input_guard.nd2_sizes, looked up at call time; a test passes its own
+    ``path -> header dict``). A file of another format is kept unread, and process_image applies
+    the same rule to its header when its turn comes. Any Exception from the reader keeps the file
+    (an empty stand-in, a folder named like an image, a share that does not answer, no nd2 package
+    in a Snakemake environment); process_image then reads it, and fails on it, as it always has.
+    A skip is made only under a recipe the rule applies to (input_guard.overview_rule_applies: not
+    with io.planar, a projection or labels from files); the ``multi`` list is filled under every
+    recipe. Nothing is written here, and no hash or marker is read."""
+    from . import input_guard
+    from .io.formats import ND2_SUFFIX, image_suffix
+
+    read = input_guard.nd2_sizes if read_header is None else read_header
+    rule_on = input_guard.overview_rule_applies(cfg)
+    kept: list = []
+    skipped: list[tuple] = []
+    multi: list[tuple] = []
+    for f in files:
+        meta = None
+        if image_suffix(f) == ND2_SUFFIX:
+            try:
+                meta = read(f)
+            except Exception as e:  # noqa: BLE001 - an unreadable header keeps the file
+                log.debug("header screen: %s kept unread (%s: %s)", f, type(e).__name__, e)
+        why = input_guard.overview_reason(meta) if rule_on and meta is not None else None
+        if why:
+            skipped.append((f, why))
+            continue
+        kept.append(f)
+        n = input_guard.positions(meta)
+        if n > 1:
+            multi.append((f, n))
+    return kept, skipped, multi
 
 
 def enabled_stage_names(cfg) -> list[str]:
