@@ -4172,3 +4172,91 @@ point.
     tests/golden, `manifest.json` and the revised manifests, the code under src, scripts and tests (W at 0609659,
     whose src, scripts and tests are those of 988e665), `final_params/` (the nine files of docs/FINAL_SCORING.md
     section 2, sha256 unchanged; FL/47_02), the models and `trials.jsonl` (1124 lines).
+22. 2026-12-03. Records of an independent biological test of RAD-51 spot counts (an irradiation dose series and a
+   mutant without meiotic breaks) and of a read of its files after its lock, the direction rule of a second blind
+   review of detected spots, and the predictions for the blind count of section 9, dated by their sha256. The records
+   stay private, outside this repository, and are not published; the values below let them be checked if they are. The
+   public date of these values is that of the commit that adds this entry; the times below come from the private
+   records, and no earlier entry or file of this repository cites these records. The entry adds no test result and is
+   post hoc under rule 3 ((g)). Written with the project lead's approval (2026-12-03, about 16:33 MST) of one public,
+   documentation-only commit that dates the records of (a) to (c) by hash values and gives roles, with no person's
+   name, no result, no data and no network address. The project lead approved item (d) on 2026-12-03 at about 21:05
+   MST. Times are MST (UTC-7) on 2026-12-03 unless another date is given.
+   (a) The plan of that test, locked at 16:09. Amendment 4 was appended at 16:09:33 to the test's registered
+   expectations, `IR_EXPECTATIONS.md`, first written on 2026-10-23; the file now has sha256
+   d54630ab728a3b5af6b42ef84f1c83c53f86b263ae0b6ed731a39df2c52b37d0 (93,800 bytes; it holds amendment 4 once). Its
+   first 37,859 bytes, the text before the amendment, have sha256
+   f9e3b3636c72dfc823e9ef41362f2a2ab75502f19f2c2bc3a211fb4a84d3a68e: the append script refuses to append unless the
+   file before the append has that value, which the script names as that of the 2026-10-23 record, and the record of
+   the lock below gives the same value. The hash log of the lock, `ir_prereg_hashes_20261203_160932.log` (16:09:33;
+   sha256 37f6d47e51bacb01cf51ac5d684f107ffa7d79944fd7a1ceeb9a81e61d6524b1), lists 88 files, the expectations with
+   the value above among them, and names as its previous record `ir_prereg_hashes_20261023_170428.log` of 2026-10-23,
+   which was not opened or hashed for this entry. A second log of the lock, `ir_lock_records_20261203_160932.log`
+   (16:09:47; sha256 150567b34feeab3b80831706feec2948283a31df187ffe584678d395529c4e92), lists seven records that the
+   first does not cover, the append script among them. The plan names two counters, each at frozen settings: the tuned
+   log (backend log, `log_tuned_entry9.json`, the settings declared in entry 20 and scored on test in entry 21) and
+   SpotMAX deployed (`spotmax_deployed.json`); the hash log lists both files with the sha256 that entry 20 gives them.
+   The registered text was first written after entry 21, so these two were chosen for it with entry 21's test
+   results known (a reading). The hash log states that it was recorded before the audit had run any detector,
+   segmentation or Imaris export on any image of that test or opened the output of one (words that the registered
+   text defines), and that it found no output of that test in the audit's run folder. What had been seen of that
+   test's data before the lock is declared in the registered text that (a) dates; this entry does not summarize it.
+   The plan fixes a point before which nobody, the project lead included, reads a detector, Imaris or analysis result
+   of an image of that test. The record of the lock, `lock_record_20261203.md` (sha256
+   44444bbb1687fb44704c206b4faf71e2fda412972f2497fb880f96dd843c5240; file time 16:10:33), was written right after the
+   lock and is in no hash log; this entry is the first to record its sha256.
+   (b) The direction rule of a second blind review of detected spots, hashed on its own at 08:47:28:
+   `v2_direction_rule_20261201.md` (its name and text date it 2026-12-01; its file time is 08:47:27; sha256
+   d4b7a698b998ad72e5e94fe91e1516299000d741bcb22aab8e97d2bfdffa732c, the same value in the hash log of (a)), in the
+   log `ir_v2_direction_rule_20261203_084728.log` (sha256
+   5926d6875fbc453f093d21b32ea1acfdaef0a737a7507932c08622b24b01f035). That log notes no sign of an answer of the
+   second review at its time, from file names only; read as hashed before any reviewer of that review had answered (a
+   reading). A first blind review of detected spots, outside this protocol, was scored on 2026-12-01; nothing of it is
+   reported here. Roles, as planned: the project lead is not one of its reviewers; none of its reviewers took part in
+   the first review or made the Imaris Spots.
+   (c) Dated predictions for the blind count of section 9: `section9_predictions_20261201.md` (sha256
+   ee13ab794ef9fb6af0760ad8af77bf8906553bb67e077686decc66403ac32384, the value that its sha256 file beside it gives,
+   and listed in the hash log of (a); file time 2026-12-01 15:35:06). As the file states, it was written on
+   2026-12-01, after the first review of (b) was scored, before any nucleus was counted for section 9 or any sampler
+   or tool of section 9 existed, and without opening any file of a test gonad.
+   (d) A read of that test's files after the lock. After the lock of (a) and before the public date of this entry, the
+   operator, an AI assistant, read files of that test to locate a z-step fault of the lab microscope for its service
+   visit on 2026-12-04; that check is not part of this protocol. As the record of the read states, the operator's
+   tools read the test's manifest of image files, which carries their conditions, and, from 17:08:59 to 18:26:54,
+   logged 704 reads of the 183 image files that it lists and of one overview scan in one of the same folders: 470 of
+   metadata and per-plane event logs, without pixels, and 234 of pixel values of the one channel that the acquisition
+   software names 405 (the DNA stain), in sampled image rows. The tools also listed folders of those image files, one
+   level deep; the access log records neither these listings nor the read of the manifest. No value of another channel
+   was kept or looked at in these reads, but the files store the channels of an image together, so bytes of other
+   channels may have been read into memory with the DNA rows. The read ran no spot detector, no segmentation of nuclei
+   and no Imaris export, and it opened no .ims file, Imaris export or output of that test; no spot count, and no
+   result of any step of that test's plan, exists from it. What came out: acquisition facts such as stage x and y, z,
+   the device that stepped each image stack and clock times; measures of the DNA image, such as how it changes between
+   planes; side views of that image for some stacks; and a verdict on the z movement of each stack. The verdicts are
+   not given here; the operator has them, the project lead received them at 18:48, and they are meant for the
+   microscope's service technicians. They rest on measures of the DNA image; whether such a measure or verdict is an
+   analysis result in the sense of (a) is not decided by this entry. Whether a stack that the check calls faulty
+   leaves that test is not decided, and no rule about such a stack is fixed by this entry. Any such rule would have to
+   be written as an amendment of the registered text and hashed before the exclusions of that test are written and
+   before a result of that test is read. The record of the read has sha256
+   9d5b9fee648c1b409ee82fc8c3f891c7671fa3d39838872e15c1dfaac4bfc807; its access log has sha256
+   4c3c959de8bdf27858bd02883ef2b4aa89970815ba77e78ce16221009cec1630, the value that the record gives.
+   (e) Not in this entry, on purpose. (1) The sha256 of the second review's tool and of its item set: the tool may
+   still change before its first reviewer starts, so a later entry gives those values. (2) No rule that uses a result
+   of that test, and no change of a method, is fixed by this entry; any such rule or change is dated by an entry of
+   its own. No result, prediction or expectation is stated in this entry.
+   (f) The checks. Each sha256 above was recomputed with Python's hashlib from the file's bytes as stored;
+   `IR_EXPECTATIONS.md` has CRLF line ends and was hashed with them, and the other files dated here have LF line
+   ends. An independent check recomputed each value and found the same. The hash log of (a) holds 88 hash lines;
+   its lines for the expectations, the direction rule and the predictions equal the recomputed values, and its lines
+   for the two parameter files equal the values of entry 20 (those two files were not hashed again for this entry).
+   The second log's line for the append script equals that script's recomputed sha256. For this entry no image or
+   output of that test, no file of a test gonad and no answer of the second review was opened, no detector ran,
+   nothing was trained or tuned, and no file changed, in the audit or in this repository, other than this protocol by
+   this entry. The read of (d) was not made for this entry.
+   (g) Labels (rule 3). All of this entry is post hoc: written after the test results of entry 21. The readings: the
+   choice of the two counters with entry 21's results known ((a)) and the direction rule hashed before any answer
+   ((b)). The times before this entry come from the private records alone. No test result of this protocol is added;
+   the last ones are those of entry 21.
+   (h) Not changed: every section above the changelog, every earlier entry, and the methods, metrics, data, split,
+   truth, records and code of this protocol.
