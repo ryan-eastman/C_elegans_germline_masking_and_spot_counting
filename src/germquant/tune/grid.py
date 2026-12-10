@@ -72,7 +72,8 @@ def _key_types(backend: str) -> dict[str, type | tuple] | None:
         from germquant.spots.detect import SPOTMAX_DEFAULTS, SPOTMAX_OPTIONAL_KEYS
 
         types = {f"spots.{k}": type(v) for k, v in SPOTMAX_DEFAULTS.items()}
-        types.update({"spots.spot_radius_z_um": float, "spots.remove_hot_pixels": bool, "spots.sharpen": bool})
+        types.update({"spots.spot_radius_z_um": float, "spots.remove_hot_pixels": bool, "spots.sharpen": bool,
+                      "spots.cutoff_floor_contrast": float, "spots.cutoff_fallback_contrast": float})
         missing = [k for k in SPOTMAX_OPTIONAL_KEYS if f"spots.{k}" not in types]
         if missing:                                   # a new optional key must be typed here before it is tuned
             raise RuntimeError(f"germquant.tune.grid has no type for the optional SpotMAX keys {missing}")
