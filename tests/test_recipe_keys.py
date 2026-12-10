@@ -65,7 +65,8 @@ def test_no_shipped_config_sets_a_checked_key(path):
 
 
 def test_the_spot_keys_are_the_optional_spotmax_keys():
-    assert set(recipe_keys.SPOT_LENGTH_KEYS + recipe_keys.SPOT_FLAG_KEYS) == set(SPOTMAX_OPTIONAL_KEYS)
+    kinds = recipe_keys.SPOT_LENGTH_KEYS + recipe_keys.SPOT_FLAG_KEYS + recipe_keys.SPOT_RATIO_KEYS
+    assert set(kinds) == set(SPOTMAX_OPTIONAL_KEYS)
 
 
 GOOD = [

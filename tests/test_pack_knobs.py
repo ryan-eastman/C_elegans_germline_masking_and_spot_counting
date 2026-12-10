@@ -315,7 +315,8 @@ def test_without_the_optional_keys_the_backend_section_is_todays(monkeypatch):
     resolved SPOTMAX_KEYS for the default config's spots: section (the pipeline's call)."""
     assert set(SPOTMAX_DEFAULTS) == set(SPOTMAX_KEYS)
     assert not set(SPOTMAX_OPTIONAL_KEYS) & set(SPOTMAX_DEFAULTS)
-    assert SPOTMAX_OPTIONAL_KEYS == ("spot_radius_z_um", "remove_hot_pixels", "sharpen")
+    assert SPOTMAX_OPTIONAL_KEYS == ("spot_radius_z_um", "remove_hot_pixels", "sharpen", "cutoff_floor_contrast",
+                                     "cutoff_fallback_contrast")
     seen = []
 
     def spy(image, labels, spacing, **kw):

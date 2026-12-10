@@ -452,7 +452,7 @@ Parameters, read from the top of the `spots:` section with the pipeline's code d
 `effect_size_metric` spot_vs_backgr_effect_size_glass, `effect_size_min` 3.0, `merge_z_columns` true,
 `z_merge_gap_um` 0.8, `z_merge_valley_frac` 0.8, `max_spot_candidates` 30000.
 
-Three optional keys for pack recipes (`germquant.spots.detect.SPOTMAX_OPTIONAL_KEYS`) are forwarded to
+Optional keys for recipes (`germquant.spots.detect.SPOTMAX_OPTIONAL_KEYS`) are forwarded to
 the chain only when the `spots:` section sets them; they have no code default, so a run without them
 makes exactly the SpotMAX calls above:
 
@@ -466,13 +466,25 @@ makes exactly the SpotMAX calls above:
   and `effect_size_min` are on that scale (as in SpotMAX's own runs); a threshold tuned without
   `sharpen`, such as the RAD-51 value 3.0, does not carry over. The other features stay on the
   unsharpened image.
+* `cutoff_floor_contrast` and `cutoff_fallback_contrast` (3.0 when absent): a floor under the picture's
+  automatic cutoff (`germquant.spots.cutoff_floor`). SpotMAX sets one cutoff per picture from the values
+  inside the nuclei; on a hazy or noisy picture an automatic method such as threshold_triangle can put it
+  below the typical nucleus, and the counter then floods or counts several times too many. The floor
+  measures the cutoff as `(cutoff - offset) / (median - offset)`, with `offset` the camera offset (0.5th
+  percentile of the raw spot channel) and `median` the median of the values the cutoff is computed from.
+  Below `cutoff_floor_contrast` the cutoff becomes `offset + cutoff_fallback_contrast * (median - offset)`;
+  otherwise the method's own cutoff stands unchanged, and so does every table. When the floor applies the
+  stage raises `spots:cutoff_floor_used=<contrast>` (`spots_<name>:` for an instance) and logs a warning.
+  A floor of 1.0 catches only the outright failure, where the cutoff lies under the nuclei's typical
+  signal; where the automatic cutoff works its contrast sits well above that.
 
 A `spots.instances` entry can set them for its own instance. `remove_hot_pixels` and `sharpen` take
-`true` or `false`, and `spot_radius_z_um` a positive number; anything else (a quoted "false" included)
+`true` or `false`, `spot_radius_z_um`, `cutoff_floor_contrast` and `cutoff_fallback_contrast` a
+positive number (a fallback needs a floor and may not be below it); anything else (a quoted "false" included)
 stops the image before any stage, with the key named (`germquant.recipe_keys`). The chain that honours
 them is `germquant.spots.spotmax_options`, reached by a branch at the top of `detect_spots_spotmax`, whose
 own body is not edited; with neutral values (`spot_radius_z_um` equal to `spot_radius_um`, both flags
-false) it gives the default chain's tables.
+false, no cutoff floor) it gives the default chain's tables.
 
 ### Built-in `log` (experimental classical baseline)
 

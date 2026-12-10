@@ -40,7 +40,10 @@ SPOTMAX_DEFAULTS = dict(
 #   sharpen            SpotMAX core's DoG sharpening: detection runs on the sharpened copy of the preprocessed
 #                      image, and the feature step gets that copy as sharp_spots_image (so the effect size is
 #                      on the sharpened scale, as in SpotMAX's own runs) while its image stays the unsharpened one
-SPOTMAX_OPTIONAL_KEYS = ("spot_radius_z_um", "remove_hot_pixels", "sharpen")
+#   cutoff_floor_contrast     a floor under the picture's automatic cutoff (spots/cutoff_floor.py): below it,
+#   cutoff_fallback_contrast  the cutoff becomes offset + fallback (3.0 when absent) * (median - offset)
+SPOTMAX_OPTIONAL_KEYS = ("spot_radius_z_um", "remove_hot_pixels", "sharpen", "cutoff_floor_contrast",
+                         "cutoff_fallback_contrast")
 # single-plane runs (io.planar, docs/PLANAR.md; design 4.7): the z radius in pixels of every SpotMAX call on
 # one plane, as SpotMAX 1.3.1's own core sets it when SizeZ is 1. tests/test_planar_spots.py shows the tables
 # for 0.5, 1.0 and 2.0; it is read when a call runs, never captured as a default
@@ -152,14 +155,16 @@ def detect_spots_spotmax(
     remove_hot_pixels: bool | None = None,
     sharpen: bool | None = None,
     planar: bool = False,
+    cutoff_floor_contrast: float | None = None,
+    cutoff_fallback_contrast: float | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The SpotMAX reference implementation, registered as the ``spotmax`` backend (``detect_spots``
     dispatches here by default; the body is the one the stage always ran, so its outputs are unchanged).
 
-    ``spot_radius_z_um``, ``remove_hot_pixels`` and ``sharpen`` are the optional keys of a pack recipe
-    (SPOTMAX_OPTIONAL_KEYS); None means absent, and only when one is given does the call take the branch at the
-    top, to ``spotmax_options.spotmax_chain_with_options``. Without them the body below runs exactly as it
-    always has.
+    ``spot_radius_z_um``, ``remove_hot_pixels``, ``sharpen``, ``cutoff_floor_contrast`` and
+    ``cutoff_fallback_contrast`` are the optional keys of a recipe (SPOTMAX_OPTIONAL_KEYS); None means absent,
+    and only when one is given does the call take the branch at the top, to
+    ``spotmax_options.spotmax_chain_with_options``. Without them the body below runs exactly as it always has.
 
     ``planar`` (single-plane runs, docs/PLANAR.md; design 4.7) takes the first branch at the top: one (1, Y, X)
     plane through the same options chain with radii (PLANAR_RZ_PX, r / dy, r / dx), the Gaussian sigma over
@@ -192,12 +197,14 @@ def detect_spots_spotmax(
             thresholding_method=thresholding_method, effect_size_metric=effect_size_metric,
             effect_size_min=effect_size_min, merge_z_columns=merge_z_columns, z_merge_gap_um=z_merge_gap_um,
             z_merge_valley_frac=z_merge_valley_frac, max_spot_candidates=max_spot_candidates,
-            spot_radius_z_um=spot_radius_z_um, remove_hot_pixels=remove_hot_pixels, sharpen=sharpen, planar=True)
+            spot_radius_z_um=spot_radius_z_um, remove_hot_pixels=remove_hot_pixels, sharpen=sharpen, planar=True,
+            cutoff_floor_contrast=cutoff_floor_contrast, cutoff_fallback_contrast=cutoff_fallback_contrast)
         stage_flags = [_Z_MERGE_OFF_PLANAR] if merge_z_columns else []
-        for table in (per_spot, per_nuc):
-            table.attrs["stage_flags"] = list(stage_flags)
+        for table in (per_spot, per_nuc):     # after any flag of the chain's own (the cutoff floor)
+            table.attrs["stage_flags"] = list(stage_flags) + list(table.attrs.get("stage_flags") or [])
         return per_spot, per_nuc
-    if spot_radius_z_um is not None or remove_hot_pixels is not None or sharpen is not None:
+    if (spot_radius_z_um is not None or remove_hot_pixels is not None or sharpen is not None
+            or cutoff_floor_contrast is not None or cutoff_fallback_contrast is not None):
         from .spotmax_options import spotmax_chain_with_options
 
         return spotmax_chain_with_options(
@@ -205,7 +212,8 @@ def detect_spots_spotmax(
             thresholding_method=thresholding_method, effect_size_metric=effect_size_metric,
             effect_size_min=effect_size_min, merge_z_columns=merge_z_columns, z_merge_gap_um=z_merge_gap_um,
             z_merge_valley_frac=z_merge_valley_frac, max_spot_candidates=max_spot_candidates,
-            spot_radius_z_um=spot_radius_z_um, remove_hot_pixels=remove_hot_pixels, sharpen=sharpen)
+            spot_radius_z_um=spot_radius_z_um, remove_hot_pixels=remove_hot_pixels, sharpen=sharpen,
+            cutoff_floor_contrast=cutoff_floor_contrast, cutoff_fallback_contrast=cutoff_fallback_contrast)
     import spotmax.pipe as P
 
     from .peak_filter import fast_min_distance_filter

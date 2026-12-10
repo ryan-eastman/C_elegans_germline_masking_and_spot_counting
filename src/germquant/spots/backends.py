@@ -231,7 +231,8 @@ def _spotmax_backend(image, labels, spacing, *, cfg_section: dict, marker: str, 
     """The validated default: the SpotMAX chain exactly as detect_spots always ran it. The resolved
     SpotMAX parameters are read from the section (detect_spots overlays its explicit arguments, so the
     code defaults are the ones detect_spots declares). The optional keys of a pack recipe
-    (detect.SPOTMAX_OPTIONAL_KEYS: spot_radius_z_um, remove_hot_pixels, sharpen) are forwarded only when the
+    (detect.SPOTMAX_OPTIONAL_KEYS: spot_radius_z_um, remove_hot_pixels, sharpen and the cutoff floor's
+    cutoff_floor_contrast and cutoff_fallback_contrast) are forwarded only when the
     raw section holds them with a value, so a default run calls detect_spots_spotmax exactly as before.
     It declares planar_ok (single planes, docs/PLANAR.md) and forwards planar=True, only in such a call."""
     from .detect import SPOTMAX_KEYS, SPOTMAX_OPTIONAL_KEYS, detect_spots_spotmax

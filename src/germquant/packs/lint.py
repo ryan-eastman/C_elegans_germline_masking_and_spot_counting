@@ -92,6 +92,7 @@ T5_KEYS = frozenset({
     "segmentation.nuclei.cellpose.object_diameter_um", "segmentation.nuclei.labels_from",
     "segmentation.nuclei.labels_frame", "segmentation.nuclei.require_channel",
     "spots.spot_radius_z_um", "spots.remove_hot_pixels", "spots.sharpen", "qc.min_nuclei",
+    "spots.cutoff_floor_contrast", "spots.cutoff_fallback_contrast",   # the opt-in cutoff floor (after T5)
 })
 # sections whose inner keys belong to a backend or are data (a mapping read as a whole)
 ALLOW_PREFIXES = ("metadata.defaults", "acquisition.expected", "spots.log", "spots.net3d",

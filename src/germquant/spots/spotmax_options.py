@@ -27,6 +27,7 @@ def spotmax_chain_with_options(
     spot_img, labels, spacing, *, marker, spot_radius_um, gauss_sigma_um, thresholding_method, effect_size_metric,
     effect_size_min, merge_z_columns, z_merge_gap_um, z_merge_valley_frac, max_spot_candidates,
     spot_radius_z_um=None, remove_hot_pixels=None, sharpen=None, planar=False,
+    cutoff_floor_contrast=None, cutoff_fallback_contrast=None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """detect_spots_spotmax with the optional keys of a pack recipe (SPOTMAX_OPTIONAL_KEYS; None = absent).
     The steps are those of the default body (preprocess, semantic segmentation, peak detection with the
@@ -44,8 +45,14 @@ def spotmax_chain_with_options(
       are on the DoG scale, as in the authors' runs; the other intensity features and the z-merge valley
       test stay on ``pre``, and the flood guard ranks candidates by the raw image, as in the default body.
 
+    * ``cutoff_floor_contrast`` (and ``cutoff_fallback_contrast``, 3.0 when absent): a floor under the
+      picture's automatic cutoff (spots/cutoff_floor.py). The cutoff method is wrapped in a FloorCutoff,
+      which returns the method's own cutoff unless it lies below the floor, measured against the camera
+      offset and the median of the values the cutoff is computed from. When the floor applied, both tables
+      carry the stage flag ``cutoff_floor_used=<contrast>`` in attrs["stage_flags"] and a warning is logged.
+
     With every option at its neutral value (spot_radius_z_um equal to spot_radius_um, remove_hot_pixels and
-    sharpen false) the tables equal the default body's, which tests/test_pack_knobs.py checks.
+    sharpen false, no cutoff floor) the tables equal the default body's, which tests/test_pack_knobs.py checks.
 
     ``planar=True`` (detect_spots_spotmax(planar=True), single-plane runs; tranche 5 package P2b, design 4.7)
     runs the chain on one (1, Y, X) plane with dy and dx from ``spacing`` and the dz passed ignored: radii_px
@@ -59,6 +66,13 @@ def spotmax_chain_with_options(
     from .peak_filter import fast_min_distance_filter
 
     sp = np.asarray(spacing, dtype=float)
+    floor = None
+    if cutoff_floor_contrast is not None:
+        from .cutoff_floor import FloorCutoff, camera_offset
+
+        floor = FloorCutoff(thresholding_method, camera_offset(spot_img), cutoff_floor_contrast,
+                            cutoff_fallback_contrast)
+        thresholding_method = floor
     img = np.asarray(spot_img).astype("float32")
     if planar:                       # one plane (P2b): nothing below depends on the dz the caller passed
         dy, dx = float(sp[1]), float(sp[2])
@@ -93,7 +107,7 @@ def spotmax_chain_with_options(
                                lab=labels, return_df=True)
     df = det[0] if isinstance(det, tuple) else det
     if df is None or len(df) == 0:
-        return _detect._empty(labels, marker, "spotmax")
+        return _floor_flags(_detect._empty(labels, marker, "spotmax"), floor)
 
     zi = np.clip(df["z"].astype(int), 0, labels.shape[0] - 1)
     yi = np.clip(df["y"].astype(int), 0, labels.shape[1] - 1)
@@ -123,7 +137,21 @@ def spotmax_chain_with_options(
         else:
             log.warning("effect_size_min=%.2f requested but effect sizes unavailable; NOT filtering.",
                         effect_size_min)
-    return _detect._finish_tables(df, labels, sp, marker, "spotmax")
+    return _floor_flags(_detect._finish_tables(df, labels, sp, marker, "spotmax"), floor)
+
+
+def _floor_flags(tables, floor):
+    """The tables, with the cutoff floor's stage flag in attrs["stage_flags"] of both when the floor applied
+    (and a warning logged); unchanged when there is no floor or it did not apply."""
+    if floor is None or not floor.applied:
+        return tables
+    hit = [c for c in floor.calls if c["applied"]]
+    log.warning("spot cutoff floor applied: the %s cutoff %.1f lay at %.2f times the nuclei's signal above the "
+                "camera offset (floor %.2f), so the cutoff is %.1f (%.2f times)", floor.method, hit[0]["auto"],
+                hit[0]["contrast"], floor.floor, hit[0]["cutoff"], floor.fallback)
+    for table in tables:
+        table.attrs["stage_flags"] = list(table.attrs.get("stage_flags") or []) + floor.stage_flags()
+    return tables
 
 
 def feature_frame(out, df: pd.DataFrame, labels, effect_size_metric: str) -> pd.DataFrame:

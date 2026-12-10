@@ -22,8 +22,12 @@ of these keys, so a default run checks nothing and changes nothing.
     qc.min_nuclei                                    null or a whole number, 0 or more
     spots.spot_radius_z_um                           null or a positive number (micrometres)
     spots.remove_hot_pixels, spots.sharpen           null, true or false
+    spots.cutoff_floor_contrast                      null or a positive number (a ratio, no unit)
+    spots.cutoff_fallback_contrast                   null or a positive number, at least the floor; refused
+                                                     when the floor is null (it would do nothing); for a
+                                                     spots.instances entry, the floor it inherits counts
 
-The three spots keys are checked in the spots: section and in every spots.instances entry, which can set them
+The spots keys are checked in the spots: section and in every spots.instances entry, which can set them
 for its own instance. The accepted values are the types YAML gives: true or false, whole numbers and decimals.
 A quoted value ("false", "4") is text, not a boolean or a number, and is refused. So is a numpy scalar other
 than a float64, which a config could only hold through cfg.set and which the run manifest could not record
@@ -52,17 +56,18 @@ from __future__ import annotations
 import math
 import string
 
-# the optional SpotMAX keys, by kind (spots.detect.SPOTMAX_OPTIONAL_KEYS holds the same three names; a test
-# keeps the two in step without importing the spots package here)
+# the optional SpotMAX keys, by kind (spots.detect.SPOTMAX_OPTIONAL_KEYS holds the same names; a test keeps the
+# two in step without importing the spots package here)
 SPOT_LENGTH_KEYS = ("spot_radius_z_um",)
 SPOT_FLAG_KEYS = ("remove_hot_pixels", "sharpen")
+SPOT_RATIO_KEYS = ("cutoff_floor_contrast", "cutoff_fallback_contrast")
 
 CHECKED_KEYS = (
     "segmentation.nuclei.cellpose",
     "segmentation.nuclei.cellpose.object_diameter_um",
     "segmentation.nuclei.require_channel",
     "qc.min_nuclei",
-    *(f"spots.{k}" for k in SPOT_LENGTH_KEYS + SPOT_FLAG_KEYS),
+    *(f"spots.{k}" for k in SPOT_LENGTH_KEYS + SPOT_FLAG_KEYS + SPOT_RATIO_KEYS),
     "segmentation.nuclei.labels_from", "segmentation.nuclei.labels_frame",
 )
 # the single-plane keys (P2b) and the batch formats key (P5): checked like the keys above, listed apart because
@@ -103,6 +108,30 @@ def positive_length_problem(key: str, value) -> str | None:
         if math.isfinite(v) and v > 0:
             return None
     return f"{key} must be a positive number of micrometres (or null); got {value!r}{_quoted(value)}"
+
+
+def positive_ratio_problem(key: str, value) -> str | None:
+    """None when ``value`` is null or a finite number above 0 (a whole number or a decimal, not a boolean);
+    otherwise the message naming ``key``."""
+    if value is None or not positive_length_problem(key, value):
+        return None
+    return f"{key} must be a positive number (a ratio, or null); got {value!r}{_quoted(value)}"
+
+
+def cutoff_floor_problem(where: str, section) -> str | None:
+    """The problem with the pair cutoff_floor_contrast / cutoff_fallback_contrast of one spots section beyond
+    their own types: a fallback without a floor (it would do nothing), or a fallback below the floor (the
+    replacement cutoff would itself sit under the floor). None when there is none."""
+    floor, fallback = section.get("cutoff_floor_contrast"), section.get("cutoff_fallback_contrast")
+    if fallback is None or positive_ratio_problem("x", fallback) or positive_ratio_problem("x", floor):
+        return None
+    if floor is None:
+        return (f"{where}.cutoff_fallback_contrast is set but {where}.cutoff_floor_contrast is not: the fallback "
+                f"only applies under a floor")
+    if float(fallback) < float(floor):
+        return (f"{where}.cutoff_fallback_contrast ({fallback!r}) must be at least {where}.cutoff_floor_contrast "
+                f"({floor!r})")
+    return None
 
 
 def count_problem(key: str, value) -> str | None:
@@ -226,6 +255,10 @@ def problems(cfg) -> list[str]:
     for where, section in sections:
         found += [positive_length_problem(f"{where}.{k}", section.get(k)) for k in SPOT_LENGTH_KEYS]
         found += [flag_problem(f"{where}.{k}", section.get(k)) for k in SPOT_FLAG_KEYS]
+        found += [positive_ratio_problem(f"{where}.{k}", section.get(k)) for k in SPOT_RATIO_KEYS]
+        # an instance runs with the spots: section under its own keys (pipeline.spot_backend_section), so the
+        # pair is judged on that merged view
+        found.append(cutoff_floor_problem(where, section if section is spots else {**spots, **section}))
     return [p for p in found if p]
 
 
