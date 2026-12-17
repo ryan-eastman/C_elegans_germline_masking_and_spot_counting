@@ -1,16 +1,211 @@
-# Build the .sif from the Docker image (rootless, daemonless — HPC-friendly):
-#   docker build -t germquant:gpu .
-#   apptainer build germquant.sif docker-daemon://germquant:gpu
-# Run on a SLURM GPU node:
-#   apptainer exec --nv germquant.sif germquant batch /nas/in --config config/config.yaml --out /nas/out
-Bootstrap: docker-daemon
-From: germquant:gpu
+# germquant GPU image for Apptainer (self-contained). Guide: docs/HPC.md.
+#
+# Self-contained: this file pulls only a public base image and installs everything itself, so it builds without a
+# Docker daemon (Apptainer's dockerfile: target needs a running BuildKit or Docker daemon,
+# https://apptainer.org/docs/user/1.5/build_a_container.html). Apptainer stores this file inside the image
+# (apptainer inspect --deffile).
+#
+# What was run: this recipe built one image, under WSL2 Ubuntu 24.04 with Apptainer 1.6.0, at pipeline commit
+# ae2153b. That image ran one stack on two GPUs (docs/HPC.md, "What was run"). Only comments in this file have
+# changed since that build. A build on a cluster node (apptainer build --fakeroot) has not been tried.
+# The Dockerfile follows the same steps for Docker; it has never been built.
+#
+# Build from the public repository at a release tag (run in a clone checked out at that tag):
+#   apptainer build --fakeroot \
+#       --build-arg GERMQUANT_COMMIT="$(git rev-parse HEAD)" \
+#       --build-arg GERMQUANT_REPO=<https address of the public repository> \
+#       --build-arg GERMQUANT_RECIPE_COMMIT="$(git rev-parse HEAD)" \
+#       germquant-<short-commit>.sif apptainer.def
+# GERMQUANT_COMMIT is the pipeline commit to install (40 characters). The build fetches it from GERMQUANT_REPO, never
+# from the local folder, so local edits never reach the image. For a comparison, use the commit of the reference run.
+# GERMQUANT_RECIPE_COMMIT is the commit of this file; it may differ and goes into its own label.
+# Check the GPU (the model folder is bound in; it is never inside the image):
+#   apptainer exec --nv --bind "<models-dir>:/opt/germquant/models:ro" germquant-<short-commit>.sif germquant check-gpu
+#
+# Base: Ubuntu 24.04, pinned by digest so every build starts from the same files (digest of the multi-platform index
+# of tag 24.04, read 2026-12-03). No nvidia/cuda base: the torch wheel brings its own CUDA 12.8 libraries and the
+# driver comes from the host (apptainer exec --nv).
+Bootstrap: docker
+From: ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+
+# %arguments: build arguments (https://apptainer.org/docs/user/1.5/definition_files.html, templating). The defaults
+#   are not valid on purpose: %post stops unless a real commit and repository are given with --build-arg.
+# How Apptainer 1.5.2 fills placeholders (source: internal/pkg/build/args/reader.go at tag v1.5.2): it replaces every
+#   double-brace placeholder in the whole definition file before parsing it, so %labels, %environment and %post all
+#   get the values; a placeholder without a value stops the build with an error; and a placeholder on a line that has
+#   a '#' (other than '#!') anywhere before it is left out. So never put a placeholder after a '#' on the same line,
+#   including shell forms such as ${#VAR}.
+# %labels: read with "apptainer inspect --labels <image>.sif". The pipeline commit is also in the variable
+#   GERMQUANT_BUILD_COMMIT and in the file /opt/germquant/BUILD_COMMIT.
+# No comment lines inside %arguments and %labels: both hold key-value data, not shell.
+%arguments
+    GERMQUANT_COMMIT=unset
+    GERMQUANT_REPO=unset
+    GERMQUANT_RECIPE_COMMIT=unrecorded
 
 %labels
-    Description germquant — C. elegans germline 3D quantification (GPU)
+    org.opencontainers.image.title germquant
+    org.opencontainers.image.revision {{ GERMQUANT_COMMIT }}
+    org.opencontainers.image.source {{ GERMQUANT_REPO }}
+    germquant.recipe.commit {{ GERMQUANT_RECIPE_COMMIT }}
+    germquant.python 3.11.15
+    germquant.torch 2.11.0+cu128
+    germquant.uv 0.13.9
+
+%environment
+    # Run-time variables: one locale on every host; log lines reach the job's output file at once; no display on
+    # cluster nodes; config/, profiles and packs are found under /opt/germquant; the model folder is bound onto
+    # /opt/germquant/models. Values set here win over host values of the same name
+    # (https://apptainer.org/docs/user/1.5/environment_and_metadata.html).
+    export PATH="/opt/venv/bin:$PATH"
+    export LANG=C.UTF-8
+    export LC_ALL=C.UTF-8
+    export PYTHONUNBUFFERED=1
+    export QT_QPA_PLATFORM=offscreen
+    export GERMQUANT_CONFIG_ROOT=/opt/germquant
+    export GERMQUANT_MODELS=/opt/germquant/models
+    export GERMQUANT_BUILD_COMMIT={{ GERMQUANT_COMMIT }}
 
 %post
-    germquant --help >/dev/null 2>&1 || true
+    # Stop at the first failing command; an unset variable is an error.
+    set -eu
 
+    # ---- build-time settings (not kept in the image) ----
+    # apt must not stop for questions.
+    export DEBIAN_FRONTEND=noninteractive
+    # uv settings (https://docs.astral.sh/uv/reference/environment/): compile bytecode once here, as the image is
+    # read-only at run time; no download cache left in the image; no uv.toml from anywhere changes the build; only
+    # "uv python install" may download a Python, and never a system Python; uv's python shortcut stays out of /root.
+    export UV_PYTHON_INSTALL_DIR=/opt/uv-python
+    export UV_PYTHON_BIN_DIR=/opt/uv-python/bin
+    export UV_COMPILE_BYTECODE=1
+    export UV_NO_CACHE=1
+    export UV_NO_CONFIG=1
+    export UV_PYTHON_DOWNLOADS=manual
+    export UV_MANAGED_PYTHON=1
+    # uv 0.13.9 and the sha256 GitHub lists for its Linux x86-64 asset (read 2026-12-03).
+    UV_VERSION=0.13.9
+    UV_SHA256=a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5
+    # Baseline x86-64 build of Python 3.11.15 (the version of the validated environment), never a CPU-tuned one:
+    # uv also lists x86_64_v2, v3 and v4 builds, and a build tuned for a newer CPU could crash on older cluster nodes.
+    PYTHON_KEY=cpython-3.11.15-linux-x86_64-gnu
+    # Build arguments; %post does not see host variables, so values come only through templating.
+    GERMQUANT_COMMIT='{{ GERMQUANT_COMMIT }}'
+    GERMQUANT_REPO='{{ GERMQUANT_REPO }}'
+
+    # Refuse a build without a full commit hash and a repository.
+    case "$GERMQUANT_COMMIT" in
+        *[!0-9a-f]* | "") echo "set --build-arg GERMQUANT_COMMIT=<40-character commit hash> (got '$GERMQUANT_COMMIT')" >&2; exit 1 ;;
+    esac
+    if [ "${#GERMQUANT_COMMIT}" -ne 40 ]; then echo "GERMQUANT_COMMIT must have 40 characters" >&2; exit 1; fi
+    if [ "$GERMQUANT_REPO" = unset ] || [ -z "$GERMQUANT_REPO" ]; then echo "set --build-arg GERMQUANT_REPO=<repository-url>" >&2; exit 1; fi
+
+    # ---- 1. system packages: curl fetches uv, git fetches the pipeline, libgl1 and GLib for OpenCV ----
+    # libglib2.0-0t64 is the Ubuntu 24.04 name. The Ubuntu packages are not pinned by version.
+    # APT::Sandbox::User=root: apt otherwise drops to its _apt user, which an unprivileged (fakeroot) build may not be
+    # able to switch to. Not known whether a cluster build needs it; it is harmless where it is not needed.
+    apt-get -o APT::Sandbox::User=root update
+    apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates curl git libgl1 libglib2.0-0t64
+    rm -rf /var/lib/apt/lists/*
+
+    # ---- 2. uv, Python 3.11.15 and the venv; stop unless exactly the baseline build was installed ----
+    curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/uv.tar.gz \
+        "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+    echo "${UV_SHA256}  /tmp/uv.tar.gz" | sha256sum -c -
+    tar -xzf /tmp/uv.tar.gz -C /tmp
+    install -m 0755 /tmp/uv-x86_64-unknown-linux-gnu/uv /usr/local/bin/uv
+    rm -rf /tmp/uv.tar.gz /tmp/uv-x86_64-unknown-linux-gnu
+    uv python install "$PYTHON_KEY"
+    if [ ! -d "$UV_PYTHON_INSTALL_DIR/$PYTHON_KEY" ]; then
+        ls -l "$UV_PYTHON_INSTALL_DIR"; echo "uv did not install the baseline build $PYTHON_KEY" >&2; exit 1
+    fi
+    uv venv --python "$PYTHON_KEY" /opt/venv
+    /opt/venv/bin/python -c "import sys; assert sys.version_info[:3] == (3, 11, 15), sys.version; print('python', sys.version)"
+
+    # ---- 3. PyTorch 2.11.0 for CUDA 12.8 from the PyTorch index only ----
+    # The check prints the GPU targets torch was compiled for and stops the build if compute capability 8.0, 8.6, 9.0
+    # or 12.0 is missing (if the private call it uses is absent, the targets are only printed as unknown).
+    # Its CUDA 12.8 libraries need a host driver 570.124.06 or newer (NVIDIA CUDA 12.8 Update 1 release notes).
+    uv pip install --python /opt/venv/bin/python --index-url https://download.pytorch.org/whl/cu128 \
+        "torch==2.11.0+cu128" "torchvision==0.26.0+cu128"
+    /opt/venv/bin/python -c "import importlib.metadata as m, torch; f = getattr(torch._C, '_cuda_getArchFlags', None); a = set(f().split()) if f else set(); print('torch', torch.__version__, 'cuda', torch.version.cuda, 'targets', sorted(a) or 'unknown'); assert m.version('torch') == '2.11.0+cu128'; assert m.version('torchvision') == '0.26.0+cu128', m.version('torchvision'); assert torch.version.cuda == '12.8'; assert not a or {'sm_80', 'sm_86', 'sm_90', 'sm_120'} <= a, a"
+
+    # ---- 4. the pipeline at exactly one commit; .git removed; the commit kept as a file; the model mount point ----
+    git init -q /opt/germquant
+    git -C /opt/germquant fetch -q --depth 1 "$GERMQUANT_REPO" "$GERMQUANT_COMMIT"
+    git -C /opt/germquant checkout -q --detach FETCH_HEAD
+    test "$(git -C /opt/germquant rev-parse HEAD)" = "$GERMQUANT_COMMIT"
+    rm -rf /opt/germquant/.git
+    printf '%s\n' "$GERMQUANT_COMMIT" > /opt/germquant/BUILD_COMMIT
+    mkdir -p /opt/germquant/models
+
+    # ---- 5. germquant, its extras, numba, CuPy and the readers in one resolution ----
+    # Extras gpu (Cellpose), spots (SpotMAX, Cell-ACDC), sc (skan) and timelapse (laptrack); not the workflow extra,
+    # because Snakemake runs on the host, never in the image. numba is named because SpotMAX imports it without
+    # declaring it. Pin files:
+    # 1. constraints/desktop-2026-09.txt with its torch line written without the local label: the plain pin matches
+    #    the cu128 build installed above, and the check after the install stops the build if torch was swapped.
+    # 2. constraints/readers-2026-10.txt.
+    # 3. image-pins.txt: laptrack, and the zarr packages that the TIFF readers pull in (no file under constraints/
+    #    pins them).
+    # 4. image-workstation-pins.txt: every other package of the validated workstation environment, at its version
+    #    there. The image-only pins live here, not under constraints/, because a change there reruns the golden check.
+    cd /opt/germquant
+    sed -e 's/^torch==2\.11\.0+cu128$/torch==2.11.0/' constraints/desktop-2026-09.txt > /opt/germquant/image-desktop-linux.txt
+    if ! grep -qx 'torch==2.11.0' /opt/germquant/image-desktop-linux.txt; then
+        echo "constraints/desktop-2026-09.txt has no line torch==2.11.0+cu128: update the recipe" >&2; exit 1
+    fi
+    printf '%s\n' "laptrack==0.17.1" "zarr==3.1.6" "numcodecs==0.16.6" "kerchunk==0.2.10" \
+        "donfig==0.8.1.post1" "google-crc32c==1.9.0" "ujson==6.1.0" > /opt/germquant/image-pins.txt
+    printf '%s\n' "# validated workstation environment, other packages (Python 3.11.15, read 2026-12-03)" \
+        "annotated-types==0.7.0" "boto3==1.43.31" "botocore==1.43.31" "certifi==2026.5.20" \
+        "charset-normalizer==3.4.7" "click==8.4.1" "cloudpickle==3.1.2" "contourpy==1.3.3" \
+        "cycler==0.12.1" "et-xmlfile==2.0.0" "fastremap==1.20.0" "filelock==3.29.0" \
+        "fill-voids==2.1.2" "flexcache==0.3" "flexparser==0.4" "fonttools==4.63.0" \
+        "h5py==3.16.0" "idna==3.18" "imageio==2.37.3" "importlib-metadata==9.0.0" \
+        "jinja2==3.1.6" "jmespath==1.1.0" "joblib==1.5.3" "kiwisolver==1.5.0" \
+        "lazy-loader==0.5" "llvmlite==0.47.0" "locket==1.0.0" "markupsafe==3.0.3" \
+        "microscpsf-py==0.2" "mpmath==1.3.0" "msgpack==1.2.3" "narwhals==2.22.1" \
+        "natsort==8.4.0" "networkx==3.6.1" "openpyxl==3.1.5" "packaging==26.2" \
+        "partd==1.4.2" "pillow==12.2.0" "platformdirs==4.12.4" "pooch==1.9.0" \
+        "psutil==7.2.2" "pydantic-extra-types==2.11.1" "pyparsing==3.3.2" "python-dateutil==2.9.0.post0" \
+        "requests==2.34.2" "resource-backed-dask-array==0.1.0" "roifile==2026.2.10" "s3transfer==0.19.0" \
+        "segment-anything==1.0" "setuptools==79.0.1" "setuptools-scm==10.0.5" "six==1.17.0" \
+        "sortedcontainers==2.4.0" "sympy==1.14.0" "tblib==3.2.2" "threadpoolctl==3.6.0" \
+        "toolz==1.1.0" "tornado==6.5.10" "tqdm==4.68.2" "typing-extensions==4.15.0" \
+        "typing-inspection==0.4.2" "tzdata==2026.2" "urllib3==2.7.0" "vcs-versioning==1.1.1" \
+        "zict==3.0.0" "zipp==4.1.0" > /opt/germquant/image-workstation-pins.txt
+    uv pip install --python /opt/venv/bin/python \
+        -c image-desktop-linux.txt -c constraints/readers-2026-10.txt -c image-pins.txt -c image-workstation-pins.txt \
+        ".[gpu,spots,sc,timelapse]" numba cupy-cuda12x bioio bioio-base bioio-tifffile bioio-ome-tiff
+    rm -rf /opt/germquant/build /opt/germquant/src/*.egg-info
+    # The checks need the run-time variables, which %environment does not provide during the build.
+    export GERMQUANT_CONFIG_ROOT=/opt/germquant GERMQUANT_MODELS=/opt/germquant/models QT_QPA_PLATFORM=offscreen
+    mkdir -p /tmp/buildhome
+    HOME=/tmp/buildhome /opt/venv/bin/python -c "import importlib.metadata as m, torch, germquant.cli, germquant.pipeline; from cellpose import models; import spotmax.pipe, spotmax.filters; from cellacdc.trackers.CellACDC import CellACDC_tracker; from laptrack import LapTrack; import skan, bioio, bioio_tifffile, bioio_ome_tiff; assert m.version('torch') == '2.11.0+cu128', m.version('torch'); assert m.version('torchvision') == '0.26.0+cu128', m.version('torchvision'); print('imports ok')"
+    HOME=/tmp/buildhome /opt/venv/bin/python -m germquant.packs list
+    HOME=/tmp/buildhome /opt/venv/bin/python -c "import germquant.packs as P, sys; sys.exit(0 if P.list_packs() else 1)"
+    rm -rf /tmp/buildhome
+    uv pip freeze --python /opt/venv/bin/python > /opt/germquant/IMAGE_FREEZE.txt
+    uv pip check --python /opt/venv/bin/python > /opt/germquant/IMAGE_PIP_CHECK.txt 2>&1 || true
+    cat /opt/germquant/IMAGE_PIP_CHECK.txt
+
+# Runs at the end of every build and with "apptainer test <image>.sif": the version line and an import check only.
+# HOME is a throwaway folder so the check writes nothing into the caller's home.
+%test
+    set -eu
+    HOME="$(mktemp -d)"
+    export HOME
+    /opt/venv/bin/germquant --version
+    /opt/venv/bin/python -c "import torch, germquant.cli, germquant.pipeline; from cellpose import models; import spotmax.pipe, spotmax.filters; from cellacdc.trackers.CellACDC import CellACDC_tracker; from laptrack import LapTrack; import skan, bioio, bioio_tifffile, bioio_ome_tiff; print('imports ok, torch', torch.__version__)"
+    rm -rf "$HOME"
+
+# "apptainer run <image>.sif <arguments>" is "germquant <arguments>".
 %runscript
-    exec germquant "$@"
+    exec /opt/venv/bin/germquant "$@"
+
+%help
+    germquant: 3D quantification of the C. elegans germline from confocal z-stacks (GPU image).
+    Pipeline commit: apptainer inspect --labels, or cat /opt/germquant/BUILD_COMMIT inside the image.
+    The nucleus model is not inside the image. Bind the folder that holds models/germline_nuclei_combined
+    at /opt/germquant/models, and pass --nv on a GPU node. Check the GPU first: germquant check-gpu.

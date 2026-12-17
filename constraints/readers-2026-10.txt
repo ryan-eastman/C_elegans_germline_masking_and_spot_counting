@@ -24,7 +24,7 @@ semver==3.1.0
 xarray==2026.9.0
 xmlschema==4.3.2
 xsdata==26.2
-# Not pinned yet: bioio-tifffile and bioio-ome-tiff ask for tifffile[zarr], so pip also installs zarr and numcodecs,
-# which the engine .venv does not have (bioio_tifffile imports and reads plain TIFF and OME-TIFF files there without
-# them). Their versions are whatever is newest when the image is built; the readers step of the Dockerfile prints
-# them, and the first container check (gate G13) is to pin them here from that output.
+# Not pinned in this file: bioio-tifffile and bioio-ome-tiff ask for tifffile[zarr], so pip also installs zarr and
+# numcodecs, which the engine .venv does not have (bioio_tifffile imports and reads plain TIFF and OME-TIFF files
+# there without them). The container recipes (apptainer.def, Dockerfile) pin them in their own image-pins.txt;
+# CI and other installs get their newest releases.
