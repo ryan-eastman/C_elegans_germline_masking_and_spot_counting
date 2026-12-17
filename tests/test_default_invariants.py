@@ -628,7 +628,7 @@ def test_previous_default_profile_keeps_the_previous_stage_hashes(case):
 def test_resume_recounts_a_previous_default_run_once_under_the_profile(tmp_path):
     """A results folder of the previous default (config hash 84bdda5a5230) resumed with --profile
     spotmax_8666f07 is reprocessed once, Cellpose included: the config hash is taken over the
-    file's text, and the profile's text is not config.yaml's (its header and docs/HPC_ALPINE.md say
+    file's text, and the profile's text is not config.yaml's (its header and CHANGELOG.md say
     so). A marker the profile wrote itself is done. The new default reprocesses the old marker
     too."""
     run, prev = PINS["runs"]["synthetic"], PREVIOUS["runs"]["synthetic"]

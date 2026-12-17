@@ -101,7 +101,7 @@ record[["545"]]$em_filter
 `germquant info FILE.nd2` prints the table for one file, no pixels loaded:
 
 ```
-file       : C:\Users\ryane\ccw80_local\20260716_ccw80_I01F_488gtbp1_555syp3_647lmn1_HS_male018.nd2
+file       : <image folder>\<image>.nd2
 sizes      : {'Z': 44, 'C': 4, 'Y': 2720, 'X': 2720}
 dtype      : uint16   2D=False
 voxel µm   : dz=0.2000 dy=0.1083 dx=0.1083  (anisotropy z/xy=1.85)

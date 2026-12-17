@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Ablation: train on REAL Koehler + a BALANCED subset of synthetic (~1:1). Tests whether synthetic
 data ADDS lab-matched pachytene morphology on top of real texture, or DRAGS the model toward the
-synthetic-only failure mode (real held-out F1 0.36). Test set = real held-out (the lab-relevant
+synthetic-only failure mode (poor on real held-out data). Test set = real held-out (the lab-relevant
 generalization measure).
 
     python scripts/train_nucleus_model_combined.py

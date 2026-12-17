@@ -18,16 +18,17 @@ Each gonad stack is ~3 GB in RAM; ≥32 GB system RAM recommended.
 
 ## 1. Sanity-check one stack end-to-end (full res, GPU)
 ```powershell
-.venv\Scripts\germquant.exe info "E:\...\20251105_n2_nohs_HERM _001.nd2"   # confirm voxel + channels
-.venv\Scripts\germquant.exe run  "E:\...\20251105_n2_nohs_HERM _001.nd2" --config config\config.yaml --out results_test
+.venv\Scripts\germquant.exe info "<image folder>\<image>.nd2"   # confirm voxel + channels
+.venv\Scripts\germquant.exe run  "<image folder>\<image>.nd2" --config config\config.yaml --out results_test
 ```
 Then open `results_test\...__montage.png` and eyeball that nuclei outlines + spots look right, and
 `...__image_summary.csv` for `n_germline_nuclei` + `mean_spots`.
 
 ## 2. Spot-detection config (re-tune only for new conditions)
 The `spots:` block in `config/config.yaml` (config hash 421f8fa2a6b5) is the default adopted in 2026-12 by
-the project lead's judgment, against its tuning's frozen selection rule and with no test result
-(`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23): `thresholding_method: threshold_triangle`,
+the project lead's judgment, against its tuning's frozen selection rule and with no test result; the
+change is post hoc and outside the benchmark protocol's decision rules (`docs/BENCHMARK_PROTOCOL.md`,
+changelog entry 23): `thresholding_method: threshold_triangle`,
 `effect_size_min: 0.0`, `spot_radius_z_um: 0.6`, `merge_z_columns: true` and the cutoff floor
 (`cutoff_floor_contrast: 1.0`, `cutoff_fallback_contrast: 3.0`). The previous default, cross-validated
 against Imaris on N2 (`effect_size_min: 3.0`, no z radius, no floor), is `--profile spotmax_8666f07`.

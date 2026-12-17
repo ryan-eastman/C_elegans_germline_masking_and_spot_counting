@@ -1,5 +1,5 @@
 """Raster assets for the grant pipeline figure (SVG built by fig_grant_pipeline.py).
-All crops from the calibration gonad HS_male_008, mid-pachytene window centred on Ryan's trace.
+All crops from the calibration gonad HS_male_008, mid-pachytene window centred on the project lead's trace.
 Outputs PNGs to coloc_analysis/grant/assets/ (2x nearest/bicubic upscaled so they print crisply at ~20 mm)."""
 import json
 import os
@@ -13,13 +13,13 @@ from scipy import ndimage as ndi
 from skimage.segmentation import find_boundaries
 from skimage.transform import resize
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import pc_lamin_worker as W
 
 IID = "20260708_ccw77_IF_pgl1_syp3_lmn1_HS_male_008"
-OUT = r"C:/Users/ryane/coloc_analysis/grant/assets"
+OUT = r"<work dir>/coloc_analysis/grant/assets"
 os.makedirs(OUT, exist_ok=True)
 SP = chload.SP
 WIN_UM = 24.0
@@ -152,7 +152,7 @@ ds = 4
 mp = stretch(dapi.max(0), 5, 99.8)
 mp = resize(mp, (mp.shape[0] // ds, mp.shape[1] // ds), order=1, anti_aliasing=True)
 whole = np.stack([mp] * 3, -1) * 0.75
-zones = pd.read_csv(rf"C:/Users/ryane/coloc_analysis/staging/zones/{IID}_zones.csv")
+zones = pd.read_csv(rf"<work dir>/coloc_analysis/staging/zones/{IID}_zones.csv")
 zoned = zones[zones.zone.isin(ZONE_COL)]
 rad = max(2, int(round(2.0 / SP[1] / ds)))
 yy, xx = np.ogrid[-rad:rad + 1, -rad:rad + 1]
@@ -165,7 +165,7 @@ for _, r in zoned.iterrows():
     col = np.array(ZONE_COL[r.zone]) / 255
     sub = whole[y0:y1, x0:x1]
     sub[d] = sub[d] * 0.3 + col * 0.7
-tr = json.load(open(r"C:/Users/ryane/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8"))[IID]["points_um"]
+tr = json.load(open(r"<work dir>/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8"))[IID]["points_um"]
 pts = np.array(tr)
 from skimage.draw import line as sk_line
 for a, b in zip(pts[:-1], pts[1:]):

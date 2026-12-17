@@ -1,6 +1,6 @@
 # SYP-3 in p-granules: pipeline + acquisition spec
 
-_Working doc for the ccw77 SYP-3 (mCherry) x PGL-1 (GFP) p-granule partition study. Written 2026-07-14 during the pipeline rebuild. Everything here is aimed at making the measurement defensible on properly-imaged slides; Hallie's current images are exploratory and used only to build/validate the pipeline._
+_Working doc for the ccw77 SYP-3 (mCherry) x PGL-1 (GFP) p-granule partition study. Written 2026-07-14 during the pipeline rebuild. Everything here is aimed at making the measurement defensible on properly-imaged slides; the acquiring lab member's current images are exploratory and used only to build/validate the pipeline._
 
 ## 1. The bug we found (and fixed)
 
@@ -59,7 +59,7 @@ Imaging is spinning-disk confocal, Nikon Plan Apo lambda D 60x/1.42 oil (n=1.515
   - **Rotation null:** rotate the granule mask 180 deg and recompute; PC should exceed the null if enrichment is granule-specific. Custom specificity check.
 - **Per-gonad QC:** a PGL granule-vs-cytoplasm contrast flag auto-drops diffuse/garbage gonads (e.g. HS herm 0622) so they never enter the stats.
 
-## 5. Open decisions / to confirm with Hallie
+## 5. Open decisions / to confirm with the acquiring lab member
 
 - Confirm SYP-3 (not SYP-1) is the 545 knock-in in both sets.
 - Which calibration control proteins are available in the strain collection (GLH-1 / PGL-3 / a cytoplasmic marker).

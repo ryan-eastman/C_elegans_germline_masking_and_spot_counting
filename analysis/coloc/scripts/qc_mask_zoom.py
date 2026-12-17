@@ -10,12 +10,12 @@ import pandas as pd
 import tifffile
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import pc_lamin_worker as W
 
-OUT = r"C:/Users/ryane/coloc_analysis/mask_audit"
+OUT = r"<work dir>/coloc_analysis/mask_audit"
 SP = chload.SP
 
 

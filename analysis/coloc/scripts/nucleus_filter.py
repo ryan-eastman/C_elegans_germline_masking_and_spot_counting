@@ -1,4 +1,4 @@
-"""Per-nucleus filters for the lamin-masked analysis (Ryan, 2026-08-24; from the mask audit).
+"""Per-nucleus filters for the lamin-masked analysis (project lead, 2026-08-24; from the mask audit).
 
 The pipeline's `in_germline` flag is DAPI-only and lets two kinds of non-germline objects through:
   1. objects with no nuclear envelope: sperm / spermatids, condensed debris, the sperm mass at the
@@ -7,7 +7,7 @@ The pipeline's `in_germline` flag is DAPI-only and lets two kinds of non-germlin
      ring level of the crop). Real germline nuclei score ratio ~0.85 and shell ~1.0 x threshold.
   2. ring-bearing nuclei that are not part of the traced gonad: a second gonad arm, somatic tissue,
      another worm. Test: the germline labels are split into 2D territories (max projection dilated
-     by 4 um, connected components); only the territory that Ryan's hand-traced pachytene polyline
+     by 4 um, connected components); only the territory that the project lead's hand-traced pachytene polyline
      runs through is kept.
 Both are number-changing for the whole-gonad tables; the zone tables already use the trace and its
 off-axis cutoff, so they are affected only by filter 1."""

@@ -58,11 +58,12 @@ model fine-tuned from them inherits that question for commercial use.
 
 ## How the presets were chosen
 
-The spot settings of the default (config hash 421f8fa2a6b5: threshold_triangle, effect_size_min 0.0,
-spot_radius_z_um 0.6, the cutoff floor, the z-column merge) did not pass the selection rule that the project's
-tuning had frozen in advance; its verdict for SpotMAX was no change. The project lead adopted them in 2026-12 by
-judgment of the pictures, after a second look at the benchmark's two validation gonads. The effect size and the
-z radius lie outside the grid that the benchmark protocol registered for re-tuning SpotMAX, and
+The default (config hash 421f8fa2a6b5) counts spots with threshold_triangle, effect_size_min 0.0,
+spot_radius_z_um 0.6, the cutoff floor and the z-column merge. The effect size and the z radius did not pass the
+selection rule that the project's tuning had frozen in advance; its verdict for SpotMAX was no change. The
+project lead adopted them in 2026-12 by judgment of the pictures, after a second look at the benchmark's two
+validation gonads. The change is post hoc and outside the RAD-51 benchmark protocol's decision rules. The effect
+size and the z radius lie outside the grid that the benchmark protocol registered for re-tuning SpotMAX, and
 docs/SPOTMAX_VALIDATION.md found effect_size_min 3.0 a knife-edge, with lower values over-counting on its
 gonads. The cutoff floor was designed after floods were seen on lab images, a kind of failure already known from
 a public test row of the benchmark. The default has no test result, and none can be computed on the benchmark's

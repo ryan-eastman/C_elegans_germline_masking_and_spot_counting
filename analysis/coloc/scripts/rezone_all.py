@@ -2,7 +2,7 @@
 assign_zones (e.g. the adaptive off-axis cutoff) so zones/*.csv reflect the current rule."""
 import json, os, sys
 import numpy as np, pandas as pd
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import trace_pachytene as tp
 tr = tp.load_traces()
 for iid, t in sorted(tr.items()):

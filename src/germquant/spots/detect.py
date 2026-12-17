@@ -184,8 +184,8 @@ def detect_spots_spotmax(
     `z_merge_gap_um` in z AND there is no real intensity valley between them along z (the dip stays
     above `z_merge_valley_frac` * the dimmer peak) — i.e. one PSF-blurred focus, not two distinct
     foci. A genuine valley keeps them separate, so dense pachytene nuclei are not over-merged.
-    Validated vs Imaris on 20251105_N2_HERM_001 (2033 -> ~Imaris 1222). effect_size_min is NOT the right
-    knob for the over-count (the extras are real bright peaks of one focus, not dim noise).
+    Validated against Imaris on one control gonad (docs/SPOTMAX_VALIDATION.md). effect_size_min is
+    NOT the right knob for the over-count (the extras are real bright peaks of one focus, not dim noise).
 
     Speed: SpotMAX thins its peak candidates with a minimum-distance filter whose cost grows with the
     square of the candidate count (hours on a flooded gonad, before the candidate cap below is

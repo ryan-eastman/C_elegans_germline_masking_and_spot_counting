@@ -3,12 +3,14 @@ using the lab's exact coloc-matching. This is the number to calibrate our pipeli
 """
 import glob
 import os
+import sys
 
 import pandas as pd
 
 from germquant.validate.imaris_xlsx import summarize
 
-EXPORT_DIR = r"E:\Madeleine\202511_imaris_export_het_mutants_Crest"
+EXPORT_DIR = os.environ.get("GERMQUANT_IMARIS_XLSX_DIR") or sys.exit(
+    "set GERMQUANT_IMARIS_XLSX_DIR (the folder of Imaris statistics exports)")
 files = sorted(glob.glob(os.path.join(EXPORT_DIR, "*n2_nohs*.xlsx")))
 print(f"N2 no-HS Imaris exports found: {len(files)}")
 

@@ -9,7 +9,7 @@ title: "C. elegans germline: nuclei, RAD-51 foci, SC and P granules"
 summary: "The germquant recipes for the C. elegans meiotic germline, exactly as the frozen engine config files define them."
 system: {organism: Caenorhabditis elegans, sample: "fixed dissected gonads (immunofluorescence); live GFP::SYP-2 worms", imaging: "confocal z-stacks (Nikon .nd2)"}
 object_kind: nucleus
-maintainer: "Cahoon lab"
+maintainer: "germquant developers"
 licence: MIT
 citation: {text: "Eastman R. et al. germquant: reproducible 3D quantification of the C. elegans meiotic germline (software).", doi: null, cff: CITATION.cff}
 requires: {germquant: ">=0.2.0.dev0,<0.3", extras: [gpu, spots]}

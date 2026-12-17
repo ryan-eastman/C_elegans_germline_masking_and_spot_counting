@@ -13,8 +13,8 @@ and which command made each reported number, and where the inputs are.
     973ea460c133 when run today with `--profile spotmax_8666f07` (the same resolved settings and stage
     hashes; the hash differs because it is taken over the file text); the recipe the RAD-51 benchmark
     scored ("SpotMAX deployed");
-  - the 0.2.0 default: config hash 421f8fa2a6b5 (`config/config.yaml` from the spot-default switch,
-    protocol entry 23 of `docs/BENCHMARK_PROTOCOL.md`).
+  - the 0.2.0 default: config hash 421f8fa2a6b5 (`config/config.yaml` from release 0.2.0 on, protocol
+    entry 23 of `docs/BENCHMARK_PROTOCOL.md`).
 - Every output table carries `pipeline_version`, `git_sha` and `config_hash`, and every run folder a
   `run_manifest.json` with the stage hashes, so a row can be checked against the files it cites.
 
@@ -43,10 +43,10 @@ is (section 8).
 
 ## 4. Install
 
-Install the release as the README says ("Setting up a Windows computer", "Setting up a Linux computer",
-"Setting up a Mac"), from a git clone of the tag, so that every table records the commit. To rerun a
-number made at another commit, check that commit out in a separate worktree and run it there with the
-same environment.
+Install the release as the README says ("Setting up a Windows computer (one time)", "Setting up a
+Linux computer (one time)", "Setting up a Mac (one time)"), from a git clone of the tag, so that every
+table records the commit. To rerun a number made at another commit, check that commit out in a
+separate worktree and run it there with the same environment.
 
 ## 5. Checks that need no lab data
 
@@ -81,13 +81,19 @@ G4 in `docs/RELEASE_CHECK.md`. It needs the lab's images and a GPU, so only the 
 
 ## 9. Limitations
 
-- The 0.2.0 default spot settings have no test result and no unbiased accuracy estimate (protocol
-  entry 23). The RAD-51 benchmark's one-time test ran before the switch; none of its results describe
-  the 0.2.0 default.
+- The 0.2.0 default spot settings are post hoc and outside the RAD-51 benchmark protocol's decision
+  rules. The effect size and the z radius did not pass the selection rule that their tuning had frozen
+  in advance (its verdict for SpotMAX was no change); the project lead adopted them by judgment after a
+  second look at the benchmark's two validation gonads. The cutoff floor was designed after floods were
+  seen on lab images. The settings have no test result and no unbiased accuracy estimate, none can be
+  computed on the benchmark's four test gonads, and any agreement on its training or validation gonads
+  is in-sample (protocol entry 23). The RAD-51 benchmark's test ran before 0.2.0 changed the default;
+  none of its results describe the 0.2.0 default, and "SpotMAX deployed" there means the 8666f07
+  recipe.
 - The nucleus model's hold-out score quoted in comments of the frozen config files came from a split that
   overlapped the training data; there is no leak-free score yet.
 - Counts from a run on the processor have not been compared with runs on a graphics card, and the Mac
-  route has not been run on a real Mac.
+  route has no recorded run on a real Mac.
 - The full list is under "Known issues" in `CHANGELOG.md`.
 
 ## 10. Updating this page

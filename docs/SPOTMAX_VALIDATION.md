@@ -8,16 +8,17 @@
 > either. The current default (config hash 421f8fa2a6b5: effect_size_min 0.0, spot_radius_z_um 0.6,
 > a cutoff floor) is not covered by this page. It did not pass the selection rule frozen for its
 > tuning, was adopted by the project lead's judgment after a second look at the benchmark's two
-> validation gonads, and has no test result (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). This
+> validation gonads, and has no test result; the change is post hoc and outside the benchmark
+> protocol's decision rules (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). This
 > page found effect_size_min 3 a knife-edge, with lower minima over-counting at the old z radius of
 > 0.3 um ("Honest caveats"); no public evidence supports effect_size_min 0.0 with a z radius of
 > 0.6 um.
 
 **Date:** 2026-06-17 · **Pipeline:** `segment → isolate germline → SpotMAX spots → Imaris`
-**Test image:** `20251105_N2_nohs_HERM_001` (N2 control, 2600×2600×71, voxel 0.108×0.108×0.2 µm)
+**Test image:** `n2rad51_noHS_herm_001` (N2 control, 2600×2600×71, voxel 0.108×0.108×0.2 µm)
 
 This documents the switch from the v1 `blob_log` foci detector to **SpotMAX**, the cross-gonad
-calibration of the detector against your Imaris ground truth, and the honest limits of that
+calibration of the detector against the lab's Imaris ground truth, and the honest limits of that
 calibration. Every headline was independently re-derived and **adversarially verified** by two
 multi-agent reviews that caught and corrected several of my own conclusions (see §5).
 
@@ -32,14 +33,14 @@ multi-agent reviews that caught and corrected several of my own conclusions (see
   table + `n_spots`/`mean_spots`; the montage overlays spots.
 - `config.yaml` defaults to the PI's minimal path: **`spots` on; `foci`/`sc`/`zones` off** (via
   flags — nothing deleted, all recoverable by flipping `enabled: true`).
-- Segmentation still uses **your trained model** `germline_nuclei_combined` (not stock cpsam).
+- Segmentation still uses **the lab's trained model** `germline_nuclei_combined` (not stock cpsam).
 
 ## 2. Validation vs Imaris (same image)
 
 The `.ims` for this exact gonad (on the lab data drive, path withheld) is the ground
 truth: **146 nuclei (Surfaces) + 1222 RAD-51 spots (Spots)**. It is the same gonad as
-`20251105_N2_nohs_HERM_1.xlsx` (146/146 surfaces agree to ~1e-3 µm in position and volume — not a
-coincidental count tie). The lab's canonical per-nucleus number for it (xlsx coloc method) = **5.81**.
+the one in the lab's Imaris xlsx export (146/146 surfaces agree to ~1e-3 µm in position and volume,
+so not a coincidental count tie). The lab's canonical per-nucleus number for it (xlsx coloc method) = **5.81**.
 
 > **Important caveat:** Imaris masked only a *subset* of nuclei (146), "enough to get usable data".
 > So nucleus **count, precision, and F1 are meaningless** — our extra nuclei are real, not errors.
@@ -156,7 +157,7 @@ a `fillna` mismatch between the CV script and production. Net: conclusion stands
 
 1. ✅ **HS gonads — DONE (§4b):** config generalizes, gonad-mean CCC 0.96, no re-tuning.
 2. **≥1 non-N2 genotype + a second imaging session/scope** — the remaining generalization gap; the
-   xlsx GT folder has DLW188/190 (syp) mutants. Re-validate per-nucleus **recall and CCC** there.
+   the xlsx truth folder also holds two syp mutant strains. Re-validate per-nucleus **recall and CCC** there.
 3. *(optional)* full otsu/li/triangle sweep on HS (`cv_detect --manifest cv_manifest_hs.json`) to
    confirm triangle is still *optimal* under heat, not just adequate.
 4. **Pin one ground truth per metric.** The `.ims` raw Spot count and xlsx-raw disagree for the same

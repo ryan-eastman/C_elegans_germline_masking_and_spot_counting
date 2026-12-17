@@ -14,26 +14,35 @@ covers everything up to 0.2.0.
 ### The default RAD-51 spot settings changed (read this first)
 
 The default spot counter changed in this release (config hash 84bdda5a5230 -> 421f8fa2a6b5; the last
-commit with the old default is 68768d2). Runs with
-`config/config.yaml`, the `rad51_foci` and `n2_sc` profiles and `--pack celegans_germline` (now pack
-version 0.2.0) count RAD-51 foci with `spots.effect_size_min` 0.0, `spots.spot_radius_z_um` 0.6 and a
-floor under SpotMAX's per-picture cutoff (`spots.cutoff_floor_contrast` 1.0,
-`spots.cutoff_fallback_contrast` 3.0; an image where the floor acted carries the flag
-`spots:cutoff_floor_used`). These settings did not pass the selection rule that the project's tuning had
-fixed in advance; the project lead adopted them by judgment, after a second look at the benchmark's two
-validation gonads. They came after the RAD-51 benchmark's one-time test, so they have no test result and
-no unbiased accuracy estimate. Weak spots seen in the lab's own checks: over-counting in crowded nuclei
-(heat-shocked males), under-counting on the pictures of one imaging day, and haze that the floor does not
-catch. Counts differ from earlier default runs. `--profile spotmax_8666f07` runs the previous default
-with the same settings and stage hashes, but its runs record config hash 973ea460c133, not 84bdda5a5230
-(the hash is taken over the file text); for `rad51_foci` and `n2_sc` with the previous counter, use the
-overlays in README.md ("Before you trust the numbers"). See protocol entry 23
-(`docs/BENCHMARK_PROTOCOL.md`).
+commit with the old default is 68768d2). Runs with `config/config.yaml`, the `rad51_foci` and `n2_sc`
+profiles and `--pack celegans_germline` (now pack version 0.2.0) count RAD-51 foci with
+`spots.effect_size_min` 0.0, `spots.spot_radius_z_um` 0.6 and a floor under SpotMAX's per-picture cutoff
+(`spots.cutoff_floor_contrast` 1.0, `spots.cutoff_fallback_contrast` 3.0; an image where the floor acted
+carries the flag `spots:cutoff_floor_used`). The effect size and the z radius did not pass the selection
+rule that the project's tuning had fixed in advance: its verdict for SpotMAX was no change. The project
+lead adopted them by judgment of the pictures, after a second look at the benchmark's two validation
+gonads. The effect size and the z radius lie outside the search that the benchmark protocol registered
+for re-tuning SpotMAX. The floor was designed after floods were seen on lab images. The change is post
+hoc and outside the RAD-51 benchmark protocol's decision rules: it came after the benchmark's test, it
+has no test result, and none can be computed on the benchmark's four test gonads, where SpotMAX has
+used both of its scorings. Agreement on the training or validation gonads is in-sample, not an accuracy
+estimate. Weak spots seen in the lab's own checks: over-counting in crowded nuclei (heat-shocked males),
+under-counting on the pictures of one imaging session, and haze that leaves the automatic cutoff
+normal, which the floor does not catch. Counts differ from earlier default runs. `--profile
+spotmax_8666f07` runs the previous default, the recipe that "SpotMAX deployed" keeps meaning in the
+benchmark documents, with the same settings and stage hashes, but its runs record config hash
+973ea460c133, not 84bdda5a5230 (the hash is taken over the file text); for `rad51_foci` and `n2_sc`
+with the previous counter, use the overlays in README.md ("Before you trust the numbers"). See protocol
+entry 23 (`docs/BENCHMARK_PROTOCOL.md`).
 
 If you ran an earlier copy:
 
-- Earlier results carry `config_hash` 84bdda5a5230; the version string (0.2.0.dev0) does not tell the two
-  defaults apart.
+- Default results made from commit 8666f07 up to 68768d2 carry `config_hash` 84bdda5a5230
+  (d20d4321faad if made on a Mac, on Linux or in UTF-8 mode before the codec pin, `tests/README.md`).
+  The version string does not tell the two defaults apart: earlier runs record the version of their
+  install (0.2.0.dev0 since October 2026), and an updated copy keeps writing 0.2.0.dev0 until its
+  install is refreshed (README, "Updating to a new release"). Tell them apart by `config_hash` and
+  `git_sha`.
 - `batch --resume` recounts every folder whose `config_hash` changed, Cellpose included: the default and
   worm profiles, and also `generic`, `generic_2d`, the bench profiles, `live_syp2`, `segmentation_only`
   and every study profile that extends `generic.yaml`, whose numbers do not change. A folder made with
@@ -95,8 +104,9 @@ If you ran an earlier copy:
 - Long Windows paths and deep output folders no longer fail.
 - Set-up for Windows and Linux with an NVIDIA card, for Apple Silicon Macs (Metal) and for the processor
   alone. Run so far: Windows with an RTX 5090; Linux only inside the cluster container (`docs/HPC.md`);
-  the Mac and CPU routes only in the automated tests. A container recipe for SLURM clusters
-  (`docs/HPC.md`).
+  the CPU route only in the automated tests; the Mac route in the automated tests, with no recorded
+  run on a real Mac (one informal trial is known, without times or a comparison). A container recipe
+  for SLURM clusters (`docs/HPC.md`).
 - Automated tests on Ubuntu 24.04, Windows and macOS 15 for every change.
 
 ### Time-lapse movies
@@ -143,6 +153,10 @@ If you ran an earlier copy:
   "Updating to a new release" section, and wording for any lab.
 - The Linux test job runs on `ubuntu-24.04` instead of `ubuntu-latest`, so its image changes only through
   a commit.
+- Clusters: `docs/HPC.md`, a guide for any SLURM cluster with Apptainer, replaces `docs/HPC_ALPINE.md`,
+  which now only points to it. `apptainer.def` builds the image by itself from a public Ubuntu image and
+  the repository at a commit (it no longer needs an image built from the `Dockerfile`), the `Dockerfile`
+  follows the same steps, and `scripts/slurm_run_one.sbatch` runs one image on one GPU.
 
 ### Removed
 
@@ -154,15 +168,19 @@ If you ran an earlier copy:
 - The default spot settings have no test result (first section; protocol entry 23).
 - Counts from a run on the processor, or from an image retried there, have not been compared with
   runs on a graphics card.
-- The Mac route has passed the automated tests but has not been run on a real Mac. No install on a
-  Linux desktop has been rehearsed; the tests run on Ubuntu 24.04 without a graphics card.
+- The Mac route has passed the automated tests; no run on a real Mac has been recorded (one informal
+  trial is known, without times or a comparison). No install on a Linux desktop has been rehearsed;
+  the tests run on Ubuntu 24.04 without a graphics card.
 - `constraints/desktop-2026-09.txt` pins 20 packages; the packages they bring in resolve to their
   current releases, so a new install can differ from the one that made the reference results.
-- The cluster container was built on a PC and run for one image on a cluster; a build on a cluster,
-  SLURM arrays and the Snakemake route have not been tested (`docs/HPC.md`).
+- The cluster container was built once, on a PC, from `apptainer.def` (then kept outside the
+  repository) with the pipeline at an earlier commit, and run for one image on a cluster. No image of
+  0.2.0 has been built; a build on a cluster, SLURM arrays, the Snakemake route,
+  `scripts/slurm_run_one.sbatch` and any build from the `Dockerfile` have not been tested (`docs/HPC.md`).
 - The nucleus model's hold-out score quoted in comments of `config/config.yaml` and
   `config/config_n2dryice.yaml` came from a split that overlapped the training data; it is not an
-  accuracy estimate. The comments were left as they are, because editing them changes the config hash.
+  accuracy estimate. The comments were left as they are: this release changed only the spot settings of
+  `config/config.yaml`, and editing `config/config_n2dryice.yaml` would change its config hash.
 - Frozen records (the benchmark protocol, the golden manifests and some settings comments) keep machine
   paths and names from where they were made; changing them would change hashes or the protocol record.
 - The `cultured_cells` and `budding_yeast` packs are provisional: neither has a validation record.

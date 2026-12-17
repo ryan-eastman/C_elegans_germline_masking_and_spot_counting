@@ -1,6 +1,6 @@
 """Pop-up tool: draw the pachytene region on each gonad with a multi-point line.
 
-Ryan's design (2026-08-23): automated pachytene-start detection plateaued at ~5 rows error, so the
+The project lead's design (2026-08-23): automated pachytene-start detection plateaued at ~5 rows error, so the
 human draws the region instead - click a polyline along the gonad from PACHYTENE START to PACHYTENE END
 (as many points as the curvature needs). Everything downstream is automated:
   * every germline nucleus is projected onto the drawn line -> arc-length position + perpendicular dist
@@ -38,9 +38,9 @@ import time
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 
-STAGING = r"C:/Users/ryane/coloc_analysis/staging"
+STAGING = r"<work dir>/coloc_analysis/staging"
 TRACES = os.path.join(STAGING, "pachytene_traces.json")
 ZONE_DIR = os.path.join(STAGING, "zones")
 OFF_AXIS_UM = 20.0        # nuclei farther than this from the drawn line are excluded

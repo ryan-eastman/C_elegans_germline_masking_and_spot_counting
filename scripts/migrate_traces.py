@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,8 +21,9 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-SRC = Path("C:/Users/ryane/coloc_analysis/staging/pachytene_traces.json")
-RUN_DIRS = [Path("C:/Users/ryane/ccw77_fullres"), Path("C:/Users/ryane/ccw77_0622"), Path("C:/Users/ryane/n2_dryice_results")]
+# the August traces and the result trees to search (os.pathsep-separated), from the environment
+SRC = os.environ.get("GERMQUANT_TRACES_SRC")
+RUN_DIRS = [Path(p) for p in os.environ.get("GERMQUANT_TRACE_RUN_DIRS", "").split(os.pathsep) if p]
 PXY_CONST = 0.1083
 PAD = 30
 
@@ -50,7 +52,8 @@ def crop_offset(rd: Path, iid: str) -> tuple[tuple[int, int, int], tuple[float, 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--src", default=str(SRC))
+    ap.add_argument("--src", default=SRC, required=SRC is None,
+                    help="the crop-frame traces JSON (default: $GERMQUANT_TRACES_SRC)")
     ap.add_argument("--out", default=str(REPO / "analysis" / "coloc" / "staging" / "pachytene_traces_whole_image.json"))
     args = ap.parse_args(argv)
     src = json.loads(Path(args.src).read_text(encoding="utf-8"))

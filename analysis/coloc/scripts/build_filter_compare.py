@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 rows = []
 for f in sorted(glob.glob(f"{CA}/pc_lamin_rows_filtered/*.json")):
     r = json.load(open(f))

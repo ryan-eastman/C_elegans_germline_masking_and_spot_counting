@@ -4,6 +4,7 @@ matched per-nucleus mean. Asks: can a single effect_size_min threshold bring all
 agreement with Imaris coloc, or is the per-image otsu detection too unstable for one threshold?
 Also reports each gonad's effect-size distribution (to see noise-flooded vs under-detected images)."""
 import json
+import os
 
 import numpy as np
 
@@ -42,18 +43,23 @@ _ap = argparse.ArgumentParser()
 _ap.add_argument("--manifest", default="cv_manifest.json")
 gonads = json.load(open(_ap.parse_args().manifest))
 data = {g["name"]: gonad_data(g) for g in gonads}
+_PREFIX = os.path.commonprefix(list(data)) if len(data) > 1 else ""   # the shared part of the names
+
+
+def _short(name: str) -> str:
+    return name[len(_PREFIX):].strip() or name
 
 # effect-size distribution per gonad
 print("=== effect-size distribution per gonad (on our spots) ===")
 for name, (spots, matched) in data.items():
     es = spots["effect_size"].dropna()
-    short = name.replace("20251105_N2_nohs_", "").strip()
+    short = _short(name)
     print(f"  {short:8s} n_spots={len(spots):6d} es_pop={len(es):6d} "
           f"median={es.median():.2f} p90={es.quantile(.9):.2f} max={es.max():.1f}"
           if len(es) else f"  {short}: no effect_size")
 
 print("\n=== effect_size_min sweep: matched per-nucleus mean per gonad (coloc in []) ===")
-hdr = "  thr  " + "".join(f"{n.replace('20251105_N2_nohs_','').strip():>10}" for n in data)
+hdr = "  thr  " + "".join(f"{_short(n):>10}" for n in data)
 print(hdr)
 colocs = {n: np.mean([c for _, c in m]) for n, (_, m) in data.items()}
 print("  coloc " + "".join(f"{colocs[n]:>10.2f}" for n in data))

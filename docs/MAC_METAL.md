@@ -69,11 +69,12 @@ full-resolution gonad needs several GB), about 8 GB of disk, Python 3.11.
   `GERMQUANT_CPU_RETRY_MAX_TILES=unlimited` brings the long retry back on purpose, and `GERMQUANT_DEVICE=cpu` runs Cellpose on the processor from the start.
 * SpotMAX (RAD-51 counting) is CPU-only on every platform; CuPy is not installed on the Mac.
 * Not applicable on a Mac: the Windows long-path handling (a no-op elsewhere), `quantify.bat`,
-  the Docker / Apptainer images (Linux, CUDA).
+  the container recipes `apptainer.def` and `Dockerfile` (Linux, CUDA; docs/HPC.md).
 
 ## Status
 
 The Metal path was written on the Windows workstation from the Cellpose and PyTorch documentation and
-is covered by unit tests that fake the accelerators; it has not yet been run on a real Mac. The first
+is covered by unit tests that fake the accelerators; no run on a real Mac has been recorded (one
+informal trial is known, without times or a comparison). The first
 Mac run should be `germquant check-gpu`, then one golden gonad with the regression diff, and the
 README's Mac times should be replaced by measured ones.

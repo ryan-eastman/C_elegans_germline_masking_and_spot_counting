@@ -12,13 +12,13 @@ from scipy import ndimage as ndi
 from skimage.segmentation import find_boundaries
 from skimage.transform import resize
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import pc_lamin_worker as W
 
 IID = "20260708_ccw77_IF_pgl1_syp3_lmn1_HS_male_008"
-OUT = r"C:/Users/ryane/coloc_analysis/grant/assets"
+OUT = r"<work dir>/coloc_analysis/grant/assets"
 SP = chload.SP
 WIN_UM = 24.0
 # candidate centres (y, x) in crop um along the traced arm (early -> mid pachytene)

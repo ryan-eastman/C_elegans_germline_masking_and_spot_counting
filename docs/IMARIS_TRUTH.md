@@ -126,10 +126,10 @@ Checked with h5py on a local copy of the files (`<local Imaris folder>/`):
   not the traced region. The traced region is `mask.labels_bbox_xyz_voxel`, the bounding box of the
   kept labels; a warning says so whenever the box misses surfaces.
 * Region growing: two HS male exports have `mEnableRegionGrowing="true"` on the spots
-  (`20251105_n2_hs_MALE _.ims` with 772,485 spots and only one class label, and
-  `20251105_n2_hs_MALE _002.ims`, 13,951 spots, saved by Imaris 11.0). Their radii vary per spot.
+  (the .ims of n2rad51_HS_male_000 with 772,485 spots and only one class label, and the .ims of
+  n2rad51_HS_male_002, 13,951 spots, saved by Imaris 11.0). Their radii vary per spot.
   The flag is `region_growing` in the params JSON. (Corrected 2026-10-12, protocol changelog entry 11: in
-  `20251105_n2_hs_MALE _.ims` the radii do not vary. Its 772,485 spots are unthresholded, unclassified
+  the .ims of n2rad51_HS_male_000 the radii do not vary. Its 772,485 spots are unthresholded, unclassified
   candidates, every one at radius 0.2 um, saved under creation parameters that say region growing on and
   Quality 13.358; its curated 7,628 spots are in the project's 2025-12-31 statistics export, see "The
   recorded earlier export" below.)
@@ -169,7 +169,7 @@ Checked with h5py on a local copy of the files (`<local Imaris folder>/`):
 
 ## Validation on the real files (2026-10-09, workstation, GPU hidden)
 
-| | `20251105_N2_nohs_HERM _001` (noHS) | `20251105_n2_hs_HERM _` (HS) | `20251105_n2_hs_MALE _` (HS, region growing) |
+| | `n2rad51_noHS_herm_001` (noHS) | `n2rad51_HS_herm_000` (HS) | `n2rad51_HS_male_000` (HS, region growing) |
 | --- | --- | --- | --- |
 | spots, surfaces | 1222, 146 | 5152, 88 | 772,485, 64 |
 | surfaces with a mask | 146 of 146 | 88 of 88 | 64 of 64 |
@@ -208,7 +208,7 @@ TIFF writer; the mask channel itself is never held as float.
 * Orphan blobs are not truth (they were curated away). The recorded ROI box is not a spatial
   filter; use `mask.labels_bbox_xyz_voxel`.
 * `quality` is NaN for this data set; `spot_class` is an automatic neighbour-distance class.
-* The exports with region growing have per-spot radii and, for `20251105_n2_hs_MALE _.ims`, 772,485
+* The exports with region growing have per-spot radii and, for the .ims of n2rad51_HS_male_000, 772,485
   spots (the detector flooded); its spots table is large and its class labels are empty.
 
 ## The frame check and the xlsx spot source (protocol changelog entry 9)
@@ -257,7 +257,7 @@ a changelog entry or a section 4.4 agreement of at least 99.35 percent (`benchma
 docs/BENCHMARK.md, "Entry 9").
 
 **The xlsx spot source** (`--spots-xlsx`; entry 9 (e)). For a project whose saved Spots object is not the curated
-set (20260105_n2_hs_1_MALE_1 holds 1,226,263 saved spots; its 2026-01-13 export the curated 6,512), the spots come
+set (n2rad51_20260105b_HS_male_001 holds 1,226,263 saved spots; its 2026-01-13 export the curated 6,512), the spots come
 from the Imaris statistics export (`imaris_xlsx.read_export_objects`: the Position, Diameter, Intensity Center,
 Intensity Max and Volume sheets and the Overall totals). The export is verified first, and every criterion is in
 `spots_source.verification` of the params: V1 the sha256 is the expected one; V2 the Overall totals and the
@@ -285,7 +285,7 @@ Surfaces settings entry 9 (d)(4) compares with sections 4.1 and 4.2 of the proto
 For a registered TRAIN gonad whose saved Spots object is not the thresholded, classified set but whose thresholded,
 classified spots survive in an Imaris statistics export of the same project (n2rad51_HS_male_000: 772,485
 unthresholded candidates in the .ims, a subset of 7,628 with classes in its 2025-12-31 export
-`20251105_n2_hs_MALE_3.xlsx`; the .ims was saved again on 2026-01-21, after that export), `--spot-source` takes the
+`<image>.xlsx`; the .ims was saved again on 2026-01-21, after that export), `--spot-source` takes the
 gonad's entry from the record of entry 11 (`benchmark_split.load_spot_sources`, checked against the split record,
 `--split-file`, by default `rad51_split.json` next to the record) and builds the spot truth from the export without
 replacing the .ims as the file of record. "Curated" in the record and in entry 11 is an inference from the

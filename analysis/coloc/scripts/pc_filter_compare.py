@@ -12,13 +12,13 @@ import pandas as pd
 import tifffile
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import nucleus_filter as NF
 import pc_lamin_worker as W
 
-OUTDIR = r"C:/Users/ryane/coloc_analysis/pc_lamin_rows_filtered"
+OUTDIR = r"<work dir>/coloc_analysis/pc_lamin_rows_filtered"
 os.makedirs(OUTDIR, exist_ok=True)
 
 
@@ -42,7 +42,7 @@ def main(iid):
     scores = NF.ring_scores(lab_c, germ, lamin)
     junk = set(NF.no_ring_ids(scores))
     ring = [g for g in germ if g not in junk]
-    tr = json.load(open(r"C:/Users/ryane/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8")).get(iid, {})
+    tr = json.load(open(r"<work dir>/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8")).get(iid, {})
     if tr.get("status") == "traced":
         kept, n_terr, note = NF.territory_ids(lab_c, ring, tr["points_um"])
     else:

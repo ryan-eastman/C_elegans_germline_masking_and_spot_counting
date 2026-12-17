@@ -9,17 +9,23 @@ Placeholders used below:
 - `<engine>`: a checkout of this repository with a working `.venv` and the nucleus model in `models/`.
 - `<golden-dir>`: the folder that holds the reference result trees, one sub-folder per commit
   (`<golden-dir>/<sha>/<tag>/`), as `scripts/make_goldens.py` writes them.
-- `<rc>`: the release candidate, the merge commit of the release pull request on `main`; `<rc7>` is its
-  first 7 characters.
-- `<switch7>`: the first 7 characters of the merge commit of the spot-default switch, the first commit
-  on `main` whose `config/config.yaml` has config hash 421f8fa2a6b5 (protocol entry 23).
+- `<rc>`: the release candidate, the merge commit of the release pull request on `main`, before the tag;
+  `<rc7>` is its first 7 characters.
 
 ## 1. Before the release pull request is merged
 
 1. CI is green on all four jobs.
 2. On the release branch: `ruff check src tests scripts` and `pytest -q -rs -m "not model"`.
-3. No frozen path is touched: `python scripts/t5_scope_check.py --base origin/main` on the release branch.
-4. The config hashes are those of the switch and of the unchanged dry-ice config:
+3. The frozen paths: `python scripts/t5_scope_check.py --base origin/main` on the release branch ends in
+   `FAIL` on purpose, because 0.2.0 makes the one change of the frozen default that protocol entry 23
+   records (`docs/DESIGN_system_packs.md`, section 2). Its `FROZEN` lines must name only
+   `config/config.yaml`; `bench_log_tuned`, `bench_spotmax_tuned`, `generic`, `generic_2d`, `live_syp2` and
+   `rad51_foci` in `config/profiles/`; `docs/BENCHMARK_PROTOCOL.md`; `config_hash.txt` and `spots.csv` in
+   `tests/golden/synthetic/` and `tests/golden/synthetic_4ch/`; and 25 config hash, sentinel and spots
+   stage hash pins of `tests/golden/default_invariants.json`, whose old values its block
+   `rebaseline_0_2_0` keeps. Anything else is a finding. `git diff origin/main -- docs/BENCHMARK_PROTOCOL.md`
+   shows only lines added at the end of the file (entry 23).
+4. The config hashes are those of the new default and of the unchanged dry-ice config:
    ```
    python -c "from germquant.config import load_config as L; print(L('config/config.yaml').hash, L('config/config_n2dryice.yaml').hash)"
    ```
@@ -43,108 +49,140 @@ just before the release.
 
 ## 2. G4: the reference images on the release candidate (lab only)
 
-G4 runs the reference images with `<rc>` and compares every table, label image and run manifest with the
-reference results, cell for cell. The release changes no number, so any difference is a finding.
+G4 runs the lab's reference images with the code of `<rc>` and compares the outputs, table by table and
+label image by label image, with reference results. For 0.2.0 it is one GPU job of about 7 hours on an
+RTX 5090. It starts only when the project lead says go, and it runs through the lab's GPU lock, so that no
+other job uses the card at the same time. Everything after the GPU job runs on the CPU.
+
+0.2.0 changes the default spot settings (protocol entry 23), so the job has two parts:
+
+- The 11 dry-ice runs count with `config/config_n2dryice.yaml`, which 0.2.0 does not change. Each must
+  equal its run in `<golden-dir>/bc62476` exactly. This shows that nothing the dry-ice config runs has
+  moved.
+- The 8 training and validation RAD-51 gonads count with `config/config.yaml`, the new default. No earlier
+  tree holds these settings, so there is nothing to compare them with: their outputs become the reference
+  tree for config hash 421f8fa2a6b5, which later releases are compared with. No benchmark metric is
+  computed on them (protocol entry 23 (g)).
+
+The job writes a new folder, `<golden-dir>/<rc7>`. The older trees `<golden-dir>/8666f07` and
+`<golden-dir>/bc62476` are only read. This is the regeneration that protocol entry 23 (g) plans: at a
+commit with config hash 421f8fa2a6b5, into a new folder, after the project lead's go, without the four
+test gonads.
 
 ### Which images
 
-The reference set is `tests/golden/real_manifest.json`. The four test gonads of the RAD-51 benchmark stay
-out: they are sealed by the benchmark protocol (`docs/BENCHMARK_PROTOCOL.md`), G4 does not run them, and
-nobody opens their outputs. That leaves two choices:
+The reference set, `tests/golden/real_manifest.json`, lists 23 runs. G4 runs 19 of them: the 8 RAD-51
+gonads whose benchmark role is train or val, and the 11 dry-ice runs (7 gonads, plus 4 variants run at a
+quarter of the x and y resolution, two of them with `--no-coloc` or `--no-spots`). The four test gonads of
+the RAD-51 benchmark are never run: they are sealed by the benchmark protocol
+(`docs/BENCHMARK_PROTOCOL.md`), and nobody opens their outputs.
 
-- the 8 training and validation RAD-51 gonads: about 3 hours on an RTX 5090 (Cellpose takes most of
-  it);
-- those 8 plus the 11 dry-ice runs (7 gonads and 4 variants): about 7 hours. This is the recommended
-  check: the dry-ice runs use their own config, which the switch did not change, so they also show that
-  nothing else moved.
+Time: Cellpose takes most of it. One RAD-51 gonad takes 1220 to 1460 s on the RTX 5090
+(`docs/BENCHMARK.md`), so the 8 RAD-51 gonads take about 3 hours and all 19 runs about 7 hours.
 
-The reference tree for the RAD-51 gonads is the re-baseline made at the switch's merge commit,
-`<golden-dir>/<switch7>`. The older trees (`bc62476`, `8666f07`) hold the previous default, so the RAD-51
-runs differ from them by design. Run the same images that `<golden-dir>/<switch7>` holds: the gate
-compares the two trees image by image. If there is no re-baseline tree, stop here; the project lead
-decides how to proceed, and the decision is written down before any run.
-
-### 2.1 Make the candidate tree
+### 2.1 Make the candidate tree (GPU)
 
 PowerShell, in `<engine>`. `scripts/make_goldens.py --commit` makes a clean worktree of `<rc>` next to
 `<engine>` (`germquant_wt_<rc7>`, with the models folder linked in) and runs the code from there with the
-venv of `<engine>`. It can be stopped and started again: finished images are skipped.
+venv of `<engine>`. It can be stopped and started again: images already in the folder are skipped. So
+`<golden-dir>/<rc7>` must not exist before the first start (`Test-Path` prints `False`).
 
 ```
 git -C <engine> fetch origin
+Test-Path <golden-dir>/<rc7>
 $env:PYTHONIOENCODING = "utf-8"
 Remove-Item Env:PYTHONPATH, Env:CUDA_VISIBLE_DEVICES, Env:GERMQUANT_MODELS -ErrorAction SilentlyContinue
 $tags = (.venv\Scripts\python.exe -c "import json; from germquant.validate.benchmark_split import PREREGISTERED_ROLES as R; print(' '.join(r['tag'] for r in json.load(open('tests/golden/real_manifest.json')) if R.get(r['tag']) != 'test'))").Split(" ")
+$tags.Count
 .venv\Scripts\python.exe scripts\make_goldens.py tests\golden\real_manifest.json --out <golden-dir> --commit <rc7> --only @tags
 ```
 
-`$tags` holds the 19 runs of the recommended check (every run whose benchmark role is not `test`). For the
-3-hour check, write `R.get(r['tag']) in ('train', 'val')` in place of `R.get(r['tag']) != 'test'`.
+`$tags.Count` must print 19 (every run whose benchmark role is not `test`). Start the last line through
+the lab's GPU lock, after the project lead's go.
 
-Then check `<golden-dir>/<rc7>/golden_manifest.json`: every run has return code 0, `git_sha` `<rc7>`
-(a `-dirty` suffix means the worktree was not clean), config hash 421f8fa2a6b5 for the RAD-51 runs,
-0908054e5db8 for the dry-ice runs without flags; the two variants run with `--no-coloc` and `--no-spots`
-carry their own hash (runtime overrides are hashed), which must equal the hash of the same tag in the
-reference tree (`regression_diff.py` checks it, section 2.2). The `pipeline_version` column of these
-tables comes from the install record of the venv of `<engine>` (for example 0.2.0.dev0), not from `<rc>`;
-the comparison ignores that column, so this is expected.
+Then check `<golden-dir>/<rc7>/golden_manifest.json`: 19 runs, each with return code 0 and `git_sha`
+`<rc7>` (a `-dirty` suffix means the worktree was not clean); config hash 421f8fa2a6b5 for the RAD-51
+runs and 0908054e5db8 for the dry-ice runs without flags. The two variants run with `--no-coloc` and
+`--no-spots` carry their own hash (runtime overrides are hashed), which must equal the hash of the same tag
+in `<golden-dir>/bc62476` (`regression_diff.py` checks it, section 2.2). The `pipeline_version` column of
+these tables comes from the install record of the venv of `<engine>` (for example 0.2.0.dev0), not from
+`<rc>`; the comparisons ignore that column, so this is expected.
 
-### 2.2 Compare
+### 2.2 Compare (CPU)
 
-Run the gate from the worktree, so that it tests the worktree's own code. Its pytest step takes most of
-the time (about 13 minutes on the workstation).
+Run everything below in `<engine>` (the one-liners read the manifest there), with the scripts of the
+worktree:
 
 ```
 $wt = "<path of germquant_wt_<rc7>, next to <engine>>"
-git -C $wt status --short
-$env:GERMQUANT_GOLDEN = "<golden-dir>/<switch7>"
-$env:GERMQUANT_CANDIDATE = "<golden-dir>/<rc7>"
 $env:CUDA_VISIBLE_DEVICES = "-1"
-<engine>\.venv\Scripts\python.exe $wt\scripts\t5_gate.py --base <rc7>^1 --markdown <golden-dir>\g4_<rc7>.md --json <golden-dir>\g4_<rc7>.json
+Remove-Item Env:GERMQUANT_GOLDEN, Env:GERMQUANT_CANDIDATE, Env:GERMQUANT_GOLDEN_LEGACY -ErrorAction SilentlyContinue
 ```
 
-`git status --short` must print nothing. `--base <rc7>^1` makes the scope check compare the release with
-`main` just before it. (On the merged commit the default base compares the commit with itself and checks
-nothing; the base 22d70eb of earlier gates fails by construction, because later pull requests changed
-frozen benchmark files on `main`.)
+1. The dry-ice runs, one by one, against `bc62476`:
 
-Then the dry-ice runs against the tree they were last checked on (skip this for the 3-hour check):
+   ```
+   $dry = (<engine>\.venv\Scripts\python.exe -c "import json; from germquant.validate.benchmark_split import PREREGISTERED_ROLES as R; print(' '.join(r['tag'] for r in json.load(open('tests/golden/real_manifest.json')) if r['tag'] not in R))").Split(" ")
+   $dry.Count
+   foreach ($t in $dry) {
+     <engine>\.venv\Scripts\python.exe $wt\scripts\regression_diff.py "<golden-dir>/bc62476/$t" "<golden-dir>/<rc7>/$t" --strict-cols --strict-ids --json "<golden-dir>/g4_<rc7>_$t.json"
+     "$t exit $LASTEXITCODE"
+   }
+   ```
 
-```
-$dry = (<engine>\.venv\Scripts\python.exe -c "import json; from germquant.validate.benchmark_split import PREREGISTERED_ROLES as R; print(' '.join(r['tag'] for r in json.load(open('tests/golden/real_manifest.json')) if r['tag'] not in R))").Split(" ")
-foreach ($t in $dry) {
-  <engine>\.venv\Scripts\python.exe $wt\scripts\regression_diff.py "<golden-dir>/bc62476/$t" "<golden-dir>/<rc7>/$t" --strict-cols --strict-ids
-  "$t exit $LASTEXITCODE"
-}
-```
+   `$dry.Count` must print 11, and each line must end with `exit 0`. Any difference, however small, is a
+   finding: do not tag, and the project lead decides what happens next.
 
-Run it in `<engine>` (the one-liner reads the manifest there). Each line must end with `exit 0`.
+2. The RAD-51 runs have nothing to pass against: they are the new reference. Only the checks of
+   `golden_manifest.json` above apply. Quote no count from them.
 
-Pass: the gate prints `t5_gate: PASS`, with ruff, pytest, scope, golden, filelist and workstation at
-PASS (golden and filelist name 19 images, or 8 for the 3-hour check, and 0 failing comparisons), and
-every dry-ice comparison exits 0. The gate's legacy step reads SKIP, because `GERMQUANT_GOLDEN_LEGACY` is
-not set: that step compares the whole candidate tree with an older tree such as `8666f07`, which the
-RAD-51 runs no longer match. Until the project lead defines the legacy step for the new default, the gate
-runs without `--require-golden` (with it, that SKIP counts as a FAIL), and the per-image dry-ice
-comparisons above take its place.
+3. The gate, from the worktree, so that it tests the worktree's own code (its pytest step takes about 15
+   minutes on the workstation), then the scope check on its own:
+
+   ```
+   git -C $wt status --short
+   <engine>\.venv\Scripts\python.exe $wt\scripts\t5_gate.py --base <rc7>^1 --skip scope --markdown <golden-dir>\g4_<rc7>.md --json <golden-dir>\g4_<rc7>.json
+   <engine>\.venv\Scripts\python.exe $wt\scripts\t5_scope_check.py --base <rc7>^1
+   ```
+
+   `git status --short` must print nothing. The gate must end with `t5_gate: INCOMPLETE (skipped: scope)`
+   (exit code 3), with ruff, pytest and workstation at PASS and scope, golden, filelist and legacy at SKIP.
+   The scope check ends in `FAIL` on purpose, and its `FROZEN` lines must be the list of section 1, item 3,
+   and nothing else. `--base <rc7>^1` compares the release with `main` just before it. (On the merged
+   commit the default base compares the commit with itself and checks nothing; the base 22d70eb of earlier
+   gates fails by construction, because later pull requests changed frozen benchmark files on `main`.)
+
+What the gate's golden steps mean for 0.2.0: `golden` and `filelist` compare a whole candidate tree with a
+whole reference tree, and `legacy` with an older tree such as `8666f07`. No earlier tree holds the new
+default, so none of the three is used for 0.2.0: the per-run comparisons of step 1 replace `golden` and
+`legacy` for the dry-ice runs, and the RAD-51 runs become the reference. Never point `GERMQUANT_GOLDEN` or
+`GERMQUANT_GOLDEN_LEGACY` at `bc62476` or `8666f07`: those trees also hold runs of the four test gonads.
+Never build the detector bench cache (`scripts/bench_cache.py`) from `<golden-dir>/<rc7>`: its RAD-51 runs
+carry the new `spots:` settings, so the cache's `spotmax_deployed` arm would no longer be the 8666f07
+recipe.
+From the next release on, `golden` and `filelist` compare with `<golden-dir>/<rc7>` of 0.2.0, the 19 runs
+made here; `legacy` stays unset until the project lead defines it, so the gate runs without
+`--require-golden` (with it, a skipped step counts as a FAIL).
 
 ### 2.3 Record
 
-Keep the gate's markdown and JSON and the comparison output next to the trees, outside the repository.
-The pull request and the release notes say that G4 passed, on which commit, with which images and which
-reference tree; they quote no counts.
+Keep the make_goldens log, the gate's markdown and JSON and the comparison reports next to the trees,
+outside the repository. `<golden-dir>/<rc7>` is from now on the reference tree for config hash
+421f8fa2a6b5: never run into it again (no `--force`) and never delete it. The GitHub release text says
+that G4 passed, on which commit, with which images and against which tree; it quotes no counts.
 
 If anything fails, do not tag. Fix it in a new pull request; its merge commit is the new `<rc>`, and G4
-runs again.
+runs again, into a new folder, after a new go from the project lead.
 
 ## 3. The tag
 
-- Tag the commit that G4 passed. The only change allowed between that commit and the tag is the release
-  date: `date-released` in `CITATION.cff` and the heading of the 0.2.0 section in `CHANGELOG.md`, set to
-  the tag day in one commit that changes nothing else. `git diff --name-only <rc> <tag-commit>` must
-  print nothing, or only those two files.
-- Any change under `src/`, `config/`, `constraints/`, `workflow/` or `packs/`, or in `pyproject.toml`,
-  after the G4 commit means G4 again on the new commit.
+- The tag goes on `<rc>`, or on a later commit on `main` that has changed nothing under `src/`, `config/`
+  or `constraints/` and not `pyproject.toml` since `<rc>`:
+  `git diff --name-only <rc> <tag-commit> -- src config constraints pyproject.toml` must print nothing.
+  A change there means G4 again on the new commit.
+- In practice the tag commit is the one that sets the release date: `date-released` in `CITATION.cff` and
+  the heading of the 0.2.0 section in `CHANGELOG.md`, set to the tag day in one commit that changes
+  nothing else.
 - The tag commit is on `main`.
 
 ```
@@ -174,5 +212,8 @@ release of `model-germline_nuclei_combined-v1` and checks it against the checksu
 ## 5. After the tag
 
 Copies that should produce release results move to the tag only now, not at the merge (README, "Updating
-to a new release"): `git checkout v0.2.0`, then `uv pip install --no-deps -e .` so that `pipeline_version`
-reads 0.2.0, then `germquant --version`.
+to a new release"): `git checkout v0.2.0`, then `uv pip install --no-deps -e .`, then
+`python -c "import importlib.metadata as m; print(m.version('germquant'))"` must print 0.2.0 (the value
+`pipeline_version` records), and `germquant --version` must name 0.2.0 and the tag's commit.
+`germquant --version` reads the version from the code, so it says 0.2.0 even before the install is
+refreshed.

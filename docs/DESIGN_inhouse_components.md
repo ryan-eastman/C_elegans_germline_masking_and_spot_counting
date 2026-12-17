@@ -1,14 +1,14 @@
 # Design: in-house foci detector and 3D nucleus model, with their benchmarks
 
-Status: design from a 7-agent pass on 2026-10-09 (data and hooks inventory, detector and 3D-model survey, two designs, two judges, one synthesis). Not implemented. Both judges expect ties against the deployed tools; the plan is written so that a tie is still a publishable Resource result and a win is a pre-registered one.
+Status: design from a 7-agent pass on 2026-10-09 (data and hooks inventory, detector and 3D-model survey, two designs, two judges, one synthesis). Not implemented. Both judges expect ties against the deployed tools; the plan is written so that a tie is still a useful result and a win is a pre-registered one.
 
-Both judges expect ties, and both "first benchmark" claims are pre-empted (SpotMAX COSA-1, Toraason 2021, NIS3D, WORM, BlastoSPIM), so frame the paper as a Resource: nuclei and foci benchmarked on the same gonads, partial-annotation training at both stages, drop-in backends under a byte-identical default, and whether the swap changes the biology.
+Both judges expect ties, and both "first benchmark" claims are pre-empted (SpotMAX COSA-1, Toraason 2021, NIS3D, WORM, BlastoSPIM), so the claim is a shared resource: nuclei and foci benchmarked on the same gonads, partial-annotation training at both stages, drop-in backends under a byte-identical default, and whether the swap changes the biology.
 
 ## Component 1: foci (log3d, net3d, assignment, harness)
 
 **Design.** Package spots/backends/ with one detect() contract and a shared peaks.py: ellipsoidal NMS, SNR or probability gate, quadratic sub-voxel refinement, assign_nucleus with a 0.3 um fallback and a contested flag. log3d: anisotropic scale-normalised LoG, separable torch convolutions in 2 GB z chunks. net3d: RAD-51 plus DAPI residual 3D U-Net, Gaussian heatmap target, masked MSE, deterministic tiled inference. Corrections: effect_size must use the SpotMAX definition or a new column name; Spotiflow is bench-only, not a backend, unless it passes a compatibility test in the pinned venv.
 
-**Training data.** Truth from the .ims only. Corrected totals: 7,370 noHS and 34,631 HS spots, 24,362 in two HS males. HS MALE_ and HS MALE_002 were run with region growing on: out of spot training and test until re-exported, leaving about 28k spots in 10 standard gonads. Class A/B is blocking (Class B may be over half the HS HERM spots): report A-only and A+B. Known region: germline Cellpose labels dilated 0.3 um (weight 1), traced masks (2), elsewhere 0.
+**Training data.** Truth from the .ims only. Two HS males were run with region growing on: out of spot training and test until re-exported, leaving 10 standard gonads. Class A/B is blocking (Class B may be over half the HS HERM spots): report A-only and A+B. Known region: germline Cellpose labels dilated 0.3 um (weight 1), traced masks (2), elsewhere 0.
 
 **Benchmark and win.** Hungarian matching in an anisotropic cylinder (0.3 um xy, 0.4 um z); per-nucleus counts detector-only (Imaris mask) and end-to-end (our masks); CCC with cluster-bootstrap CIs. Leave-one-gonad-out is primary; test gonads confirm. Competitors: SpotMAX deployed and re-tuned on train plus val (its parameters touched test gonads), Spotiflow synth_3d and smfish_3d zero-shot and fine-tuned, RS-FISH, Imaris with one global Quality, and a blind two-scorer human subset sized by a power calculation. Win: end-to-end CCC gain over SpotMAX with the paired CI excluding zero and a pre-stated minimum gain, F1 not lower by more than 0.02, human agreement at least Imaris's own; a tie ships as an option.
 
@@ -42,14 +42,14 @@ Unified split, frozen first: four test gonads and two validation gonads, the res
 
 ## Where the judges disagreed and my call
 
-- C1 novelty 4 versus 6, risk 7 versus 5: the COSA-1 pre-emption stands, log3d likely ties, net3d uncertain; claim narrowed, a tie is publishable.
+- C1 novelty 4 versus 6, risk 7 versus 5: the COSA-1 pre-emption stands, log3d likely ties, net3d uncertain; claim narrowed.
 - Spotiflow flag: the README says --3d True; judge 1 is right.
 - LoG memory and stage runtimes: budget judge 2's 2 GB; measure the stage split before quoting it.
 - Human anchor: power calculation over a fixed count, two scorers either way.
 - EmbedSeg: run it under CC BY-NC for benchmarking, no code into the backend.
 - Conditional hash payloads: judge 2 is right, applied to both stages.
 
-## Reviewer demands
+## Requirements
 
 1. One pre-registered split and frozen manifest for both components.
 2. Per-gonad CreationParameters table; region-growing gonads out until re-exported.

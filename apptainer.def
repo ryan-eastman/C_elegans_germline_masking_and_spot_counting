@@ -6,8 +6,9 @@
 # (apptainer inspect --deffile).
 #
 # What was run: this recipe built one image, under WSL2 Ubuntu 24.04 with Apptainer 1.6.0, at pipeline commit
-# ae2153b. That image ran one stack on two GPUs (docs/HPC.md, "What was run"). Only comments in this file have
-# changed since that build. A build on a cluster node (apptainer build --fakeroot) has not been tried.
+# ae2153b. That image ran one stack, once on each of two GPUs (docs/HPC.md, "What was run"). Only comments in
+# this file have changed since that build. A build on a cluster node (apptainer build --fakeroot) has not been
+# tried.
 # The Dockerfile follows the same steps for Docker; it has never been built.
 #
 # Build from the public repository at a release tag (run in a clone checked out at that tag):

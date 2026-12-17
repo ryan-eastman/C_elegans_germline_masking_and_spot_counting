@@ -250,11 +250,16 @@ if __name__ == "__main__":
         lo, hi = np.percentile(a, 1), np.percentile(a, 99.5)
         return np.clip((a - lo) / (hi - lo + 1e-9), 0, 1)
 
-    # real crop for side-by-side (local full-res control gonad)
+    # real crop for side-by-side (a local full-res control gonad, GERMQUANT_REAL_ND2; skipped when unset)
     real = None
     try:
+        import os
+
         import germquant.io.nd2_reader as R
-        st = R.read_stack(r"data/raw_examples/madeleline images/20251105_N2_noHS/20251105_N2_nohs_HERM _001.nd2")
+        real_nd2 = os.environ.get("GERMQUANT_REAL_ND2")
+        if not real_nd2:
+            raise FileNotFoundError("GERMQUANT_REAL_ND2 is not set")
+        st = R.read_stack(real_nd2)
         d = st.data[0]
         real = d[44:51, 1761 - 185:1761 + 185, 1423 - 185:1423 + 185].max(0)  # matching thin z-MIP
     except Exception as e:  # noqa: BLE001

@@ -68,9 +68,9 @@ Qt clashes (one binding, separate venv). napari API churn (pin the minor version
 - Priority against SC calibration, COSA-1 and Alpine? Phases 0 to 2 first, then reassess.
 - Licence and credit for KoehlerLab labels and others' models? MIT like germquant; cards carry provenance.
 
-## 10. Three sentences for the PI
+## 10. Summary
 
-The lab pipeline stays as it is, name, commands and byte-identical numbers included, and becomes the engine behind a thin napari plugin that other labs can install, point at their own 3D stacks, extend with their own measurement step, and use to fine-tune nucleus and spot models from their corrections with held-out evaluation. We write only glue; the viewer, label editing, spot tuning and training come from napari, Cell-ACDC, SpotMAX, Cellpose and Spotiflow, which other people maintain. About fifteen focused weeks; an outside lab can try it after three; the first thing we need from you is that lab's name.
+The lab pipeline stays as it is, name, commands and byte-identical numbers included, and becomes the engine behind a thin napari plugin that other labs can install, point at their own 3D stacks, extend with their own measurement step, and use to fine-tune nucleus and spot models from their corrections with held-out evaluation. We write only glue; the viewer, label editing, spot tuning and training come from napari, Cell-ACDC, SpotMAX, Cellpose and Spotiflow, which other people maintain. About fifteen focused weeks; an outside lab can try it after three; the first thing needed is the name of that lab.
 
 ## 11. Clarified scope (project lead, 2026-10-09)
 
@@ -110,7 +110,7 @@ correction (registration before linking) and validation of linking against a few
 packed, moving tissue. First dataset: the lab's own live series (for example the October 2026 GFP::SYP-2 5-minute,
 2-hour series on the NAS). Yeast and cell-culture labs get time-lapse through the same backends.
 
-Decisions for the PI: which system first, yeast or mammalian culture, and which lab supplies a few stacks; and whether the time-lapse module is built on the lab's own live data before or after the generic fixed-image path.
+Open decisions: which system first, yeast or mammalian culture, and which lab supplies a few stacks; and whether the time-lapse module is built on the lab's own live data before or after the generic fixed-image path.
 
 ## 12. Interface requirement (project lead, 2026-10-09)
 
@@ -155,7 +155,7 @@ Published tools built on the same engines or for similar data: [SCAMPR](https://
 ### 5. Gaps
 
 1. Ground truth unpinned: the NAS spreadsheet copies did not match the June coloc counts, while the pipeline itself reproduces June exactly. Settle and sha256-pin before quoting any correlation.
-2. No 3D instance F1 on your own images (all F1 is 2D, on Koehler data).
+2. No 3D instance F1 on the lab's own images (all F1 is 2D, on Koehler data).
 3. One date, microscope and genotype; es=3 is a knife edge.
 4. No head-to-head against Toraason 2021, stock Cell-ACDC plus SpotMAX, or Imaris on the same images.
 5. SC tracer synthetic-only; staging manual with no inter-rater statistic; partition biology confounded by session and exposure.
@@ -164,4 +164,4 @@ Published tools built on the same engines or for similar data: [SCAMPR](https://
 
 ### 6. Licences
 
-germquant is MIT; Cellpose is BSD-3 (weights trained on CC-BY-NC data; note that in the model card). SpotMAX is contradictory: LICENSE and README say GPL-3.0, pyproject and PyPI say BSD-3. Treat it as GPL-3 until Padovani answers; fine as an optional extra, it bites only when shipped inside your Docker or Apptainer image. Not a barrier for the paper ([u-track3D](https://github.com/DanuserLab/u-track3D) is GPL MATLAB and published there). Cell-ACDC, Spotiflow, scikit-image and trackpy are BSD-3. Remove the unused AGPL pymupdf from the venv. Update the SpotMAX citation to Science Advances; Spotiflow is not dormant (0.6.5, June 2026).
+germquant is MIT; Cellpose is BSD-3 (weights trained on CC-BY-NC data; note that in the model card). SpotMAX is contradictory: LICENSE and README say GPL-3.0, pyproject and PyPI say BSD-3. Treat it as GPL-3 until its authors clarify; fine as an optional extra, it bites only when shipped inside a germquant Docker or Apptainer image. Not a barrier for the paper ([u-track3D](https://github.com/DanuserLab/u-track3D) is GPL MATLAB and published there). Cell-ACDC, Spotiflow, scikit-image and trackpy are BSD-3. Remove the unused AGPL pymupdf from the venv. Update the SpotMAX citation to Science Advances; Spotiflow is not dormant (0.6.5, June 2026).

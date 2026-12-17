@@ -8,10 +8,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-STAGING = r"C:/Users/ryane/coloc_analysis/staging"
+STAGING = r"<work dir>/coloc_analysis/staging"
 PXY, DS = 0.1083, 4
 import sys
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload   # exclusions come from coloc_analysis/exclusions.json via chload.is_excluded
 tr = json.load(open(os.path.join(STAGING, "pachytene_traces.json"), encoding="utf-8"))
 iids = sorted(tr.keys())

@@ -27,4 +27,5 @@ xsdata==26.2
 # Not pinned in this file: bioio-tifffile and bioio-ome-tiff ask for tifffile[zarr], so pip also installs zarr and
 # numcodecs, which the engine .venv does not have (bioio_tifffile imports and reads plain TIFF and OME-TIFF files
 # there without them). The container recipes (apptainer.def, Dockerfile) pin them in their own image-pins.txt;
-# CI and other installs get their newest releases.
+# the README's set-up lines pin them on the command line (zarr==3.1.6 and the others); CI gets their newest
+# releases.

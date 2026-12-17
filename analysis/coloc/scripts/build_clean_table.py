@@ -4,10 +4,10 @@ import sys
 
 import pandas as pd
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 d = pd.read_csv(f"{CA}/pc_lamin_vs_dapi.csv")
 d["excl"] = [chload.is_excluded(i) for i in d.image_id]
 clean = d[~d.excl].drop(columns="excl")

@@ -1,4 +1,4 @@
-"""Per-granule SYP-3 excess: which fraction of granules "light up"? (Ryan, 2026-08-24)
+"""Per-granule SYP-3 excess: which fraction of granules "light up"? (project lead, 2026-08-24)
 The mean over all granules is dominated by blur from the adjacent nucleus and does not separate sexes.
 The eye counts granules that are much brighter than their local surroundings. Per granule:
     excess = (mean SYP in granule) - (mean SYP in non-granule cytoplasm at the SAME distance from the
@@ -17,8 +17,8 @@ import pandas as pd
 import tifffile
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import crescent_axis as ca
 import nucleus_filter as NF
@@ -29,11 +29,11 @@ VVOL = float(SP.prod())
 CYTO = 2.5
 SMOOTH_UM, BG_UM, K, VMIN, VMAX = 0.15, 0.513, 4.48, 0.003, 15.0
 DB = np.arange(0.0, CYTO + 1e-6, 0.25)
-OUT = r"C:/Users/ryane/coloc_analysis/granule_tail_v4.csv"
-META = pd.read_csv(r"C:/Users/ryane/coloc_analysis/acquisition_metadata.csv").set_index("iid")
+OUT = r"<work dir>/coloc_analysis/granule_tail_v4.csv"
+META = pd.read_csv(r"<work dir>/coloc_analysis/acquisition_metadata.csv").set_index("iid")
 IIDS = [i for i in META.index if not chload.is_excluded(i)]
 
-PARQ = r"C:/Users/ryane/coloc_analysis/granule_tail_pergranule_v4.parquet"
+PARQ = r"<work dir>/coloc_analysis/granule_tail_pergranule_v4.parquet"
 rows, per = [], []
 if os.path.exists(OUT):
     rows = [r for r in pd.read_csv(OUT).to_dict("records") if r["image_id"] in IIDS]   # drop rows excluded since

@@ -351,10 +351,15 @@ Opt-ins driven by environment variables rather than markers:
 - `GERMQUANT_TRAIN_CARD_BASE=cpsam_v2@0f1cc3f7` (with `GERMQUANT_MODELS` pointing at a store that holds that blob):
   `test_train_curve.py::test_card_with_a_real_pack_base` writes a model card with a real pack base; the Cellpose
   seams stay replaced, so nothing trains.
+- `GERMQUANT_COLOC_STAGING=<folder of the August per-gonad staging tables>`:
+  `test_staging.py::test_ported_geometry_reproduces_the_august_zone_tables` compares the ported zone geometry
+  with those tables; it skips when the variable is unset or the tables are not there.
+- `GERMQUANT_GOLDEN_DIR=<golden-dir>`: `test_rad51_additions.py::test_the_decisions_on_the_real_truth_files`
+  reads the entry-9 truth files and 4.4 table under it; it skips when the variable is unset or they are missing.
 
 Other automatic skips: the extended-path check in `test_fsutil.py` runs only on Windows, its
 POSIX twin only elsewhere, `test_staging.py` skips its comparison with the August staging tables
-when they are not on the machine, and `test_benchmark_split.py` skips the check that the 24
+when `GERMQUANT_COLOC_STAGING` does not point at them, and `test_benchmark_split.py` skips the check that the 24
 registered `.nd2` and `.ims` files exist with their registered sizes when the N2 RAD-51 data is not
 on the machine, as `test_rad51_additions.py` does for the 12 files of the additions.
 

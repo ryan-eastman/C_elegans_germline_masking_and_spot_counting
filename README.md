@@ -24,17 +24,18 @@ The program runs on three kinds of computer:
 - An Apple Silicon Mac (M1, M2, M3 or M4 chip): uses the Mac's own graphics chip for the slow part.
   It is slower than an NVIDIA computer, so use it for a few images at a time and send big batches
   to an NVIDIA computer or a cluster.
-- Any other computer, without a usable graphics card: everything runs on the processor. This works,
-  but the nucleus step then takes many hours per image (see "No NVIDIA graphics card (CPU only)").
+- Any other computer, without a usable graphics card: everything runs on the processor. The automated
+  tests run this way; a full-size image has not been timed, and the nucleus step is expected to take
+  many hours per image (see "No NVIDIA graphics card (CPU only)").
 
 Each needs a one-time set-up, described near the end of this page ("Setting up a Windows computer",
-"Setting up a Linux computer", "Setting up a Mac"). Setting one up takes roughly twenty minutes plus
-download time.
+"Setting up a Linux computer", "Setting up a Mac"). Setting one up should take roughly twenty minutes
+plus download time (an estimate; no set-up has been timed).
 
-The Mac version has been checked with automated tests but has not yet been run on a real Mac. The
-Mac times on this page are estimates, not measurements. If you are the first person to run it on a
-Mac, run the `check-gpu` command from the set-up section, then one image, and report how long it
-took and whether anything on this page was wrong as an issue at
+The Mac version has been checked with automated tests but has no recorded run on a real Mac. The
+Mac times on this page are estimates, not measurements. If you run it on a Mac, run the `check-gpu`
+command from the set-up section, then one image, and report how long it took and whether anything on
+this page was wrong as an issue at
 https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting/issues.
 
 Every command in this guide is shown twice, once for Windows and once for a Mac. They differ only in
@@ -277,7 +278,7 @@ Instead of `--config config/config.yaml` you can name a profile with `--profile`
 | Profile | What it runs |
 |---|---|
 | `rad51_foci` | nuclei, germline, gonad axis, RAD-51 foci (no PGL-1 or colocalization) |
-| `spotmax_8666f07` | the previous default (config hash 84bdda5a5230, up to commit 68768d2) with every setting as it was: effect-size filter 3.0, z radius equal to the xy radius, no cutoff floor; the recipe the RAD-51 benchmark scored as "SpotMAX deployed" (see "Before you trust the numbers") |
+| `spotmax_8666f07` | the previous default (config hash 84bdda5a5230 up to commit 68768d2; runs with this profile record config hash 973ea460c133, because the hash is taken over the file text) with every setting as it was: effect-size filter 3.0, z radius equal to the xy radius, no cutoff floor; the recipe the RAD-51 benchmark scored as "SpotMAX deployed" (see "Before you trust the numbers") |
 | `segmentation_only` | nuclei, germline and gonad axis only, no spots or colocalization (for Imaris surfaces) |
 | `n2_sc` | adds the SC tracer for fragmentation (see `docs/SC_TRACING.md`) |
 | `ccw77_partition` | the SYP-3 / PGL-1 partition analysis: lamin envelopes, hand-traced staging, the Imaris-calibrated granule recipe, on top of `config/config_ccw77.yaml` |
@@ -299,7 +300,7 @@ config. Every optional stage can also be switched off on the command line with `
 (`--no-spots`, `--no-coloc`, `--no-granule`, `--no-axis`, `--no-germline`, `--no-envelope`,
 `--no-staging`, `--no-partition`, and so on). The staging stage has to run before the partition
 zones or a late-pachytene spot mean can exist. The `alpine` and `slurm` folders in
-`config/profiles/` are cluster job settings, not names for `--profile`.
+`config/profiles/` are untested example job settings for a SLURM cluster, not names for `--profile`.
 
 ### Samples that are not a worm germline
 
@@ -558,6 +559,8 @@ changelog entry 23):
   public evidence supports the new pair.
 - The floor was designed after floods were seen on lab images, a kind of failure already known from a
   public row of the benchmark's test results (protocol section 3 and changelog entry 21).
+- The change is post hoc and outside the RAD-51 benchmark protocol's decision rules: it came after the
+  benchmark's test, and that protocol kept the previous default (protocol entry 23).
 - There is no test result for the new default, and none can be computed on the benchmark's four test
   gonads: the protocol allows each method family two scorings there, and SpotMAX has used both. Any
   agreement on the benchmark's training or validation gonads, or on the images the settings were chosen
@@ -572,16 +575,17 @@ changelog entry 23):
   count a few gonads in Imaris and compare.
 
 The previous default: `--profile spotmax_8666f07` runs it in place of `config/config.yaml`, with the same
-settings and the same per-stage hashes. On the benchmark's eight training and validation gonads, the
-previous default's settings, run on the CPU with today's spot code and the nuclei of the engine's
-reference outputs of commit bc62476, gave the same spot tables, nucleus tables and label images as those
-outputs (`docs/BENCHMARK.md`, "The previous default"); `--profile spotmax_8666f07` itself was not run on
-real images. In the benchmark documents (`docs/BENCHMARK_PROTOCOL.md`, `docs/FINAL_SCORING.md`,
+settings and the same per-stage hashes; its runs record config hash 973ea460c133, not 84bdda5a5230,
+because the hash is taken over the file text. On the benchmark's eight training and validation gonads,
+the previous default's settings, run on the CPU with the code of commit 68768d2 (0.2.0 changes its spot
+code only in comments and docstrings) and the nuclei of the engine's reference outputs of commit
+bc62476, gave the same spot tables, nucleus tables and label images as those outputs
+(`docs/BENCHMARK.md`, "The previous default"); `--profile spotmax_8666f07` itself was not run on real
+images. In the benchmark documents (`docs/BENCHMARK_PROTOCOL.md`, `docs/FINAL_SCORING.md`,
 `docs/BENCHMARK.md`) "SpotMAX deployed" keeps meaning this recipe (the 8666f07 recipe, config hash
-84bdda5a5230), and so does any earlier registered test that names "SpotMAX deployed". For
-`rad51_foci` or `n2_sc` with the previous counter, save the matching overlay as a .yaml file (anywhere;
-the bare name `spotmax_8666f07.yaml` is found in the checkout's `config/profiles/`) and pass it with
-`--config`:
+84bdda5a5230), and so does any earlier registered test that names "SpotMAX deployed". For `rad51_foci`
+or `n2_sc` with the previous counter, save the matching overlay as a .yaml file (anywhere; the bare name
+`spotmax_8666f07.yaml` is found in the checkout's `config/profiles/`) and pass it with `--config`:
 
 `rad51_foci` with the previous counter:
 ```
@@ -601,9 +605,11 @@ coloc:
   enabled: false
 ```
 
-Default-config results made before the switch carry `config_hash` 84bdda5a5230 in their tables and
-manifests. Tell runs from before and after the switch apart by `config_hash` and `git_sha`, not by the
-version string (`pipeline_version`): runs on both sides of the switch can carry the same one.
+Default-config results made from commit 8666f07 up to 68768d2 carry `config_hash` 84bdda5a5230 in
+their tables and manifests (d20d4321faad if made on a Mac, on Linux or in UTF-8 mode before the codec
+pin, `tests/README.md`). Tell them apart from 0.2.0 runs by `config_hash` and `git_sha`, not by the
+version string (`pipeline_version`): a copy updated to 0.2.0 keeps writing 0.2.0.dev0 until its install
+is refreshed ("Updating to a new release").
 
 The `in_germline` decision uses SYP signal and spatial connectivity, never the spot count; on 14
 validation gonads the nuclei it kept held about 97 percent of the RAD-51 spots. It can admit sperm
@@ -1026,13 +1032,22 @@ Mac:
 
 ## Running many images on a SLURM cluster
 
-One image is not faster on a cluster than on a desktop NVIDIA card; the point of a cluster is
-running a hundred images at once, one GPU job per image, while your own computer stays free.
-`docs/HPC.md` describes the cluster route (the Apptainer container and the SLURM jobs) and says
-what has and has not been tested on a cluster. The batch workflow is `workflow/Snakefile`, and the
-`alpine` and `slurm` folders in `config/profiles/` are its untested example job settings (`alpine` for
-one university cluster, `slurm` generic), passed to Snakemake with `--workflow-profile`, not to
-`--profile`; for another site, copy one and change the account and partition names.
+In the one recorded cluster run, one image took longer than on the desktop RTX 5090; the point of a
+cluster is running a hundred images at once, one GPU job per image, while your own computer stays free.
+
+The cluster route runs one image per GPU job inside an Apptainer image that you build yourself from
+`apptainer.def` (self-contained; the project publishes no image file). `docs/HPC.md` has the build, a
+one-image job script (`scripts/slurm_run_one.sbatch`), how to check your own cluster against a run you
+trust (`scripts/regression_diff.py`), and what was and was not tested: one gonad was run through an
+image of an earlier commit, once on each of two GPUs (an RTX 5090 under WSL2 and a MIG slice of an H200
+NVL on a cluster), with the same counts as a native run. No image of 0.2.0 has been built. Snakemake
+on a cluster, `scripts/slurm_run_one.sbatch` as shipped, the `Dockerfile` (never built) and the example
+profiles in `config/profiles/alpine/` and `config/profiles/slurm/` are untested. Finish a batch started
+before 0.2.0 on its old version, and start 0.2.0 runs in a new output folder.
+
+The batch workflow is `workflow/Snakefile`. The `alpine` and `slurm` folders in `config/profiles/` are
+its untested example job settings, passed to Snakemake with `--workflow-profile`, not to `--profile`;
+copy one and change the account, partition and QoS names for your site.
 
 A project runs there too: `project export-commands STUDY --shards N` writes the job lines for a SLURM array,
 or Snakemake runs one job per image with `--config project=/path/to/STUDY` (`docs/PROJECTS.md`, "Shards and
@@ -1172,8 +1187,8 @@ For a cluster, use the container instead (`docs/HPC.md`).
 
 Requirements: a Mac with an Apple chip (Apple menu, About This Mac, says "Chip: Apple M..."),
 macOS 14 or newer, 16 GB of memory or more, about 8 GB free disk. Everything below is typed in
-Terminal (Command and Space, type `Terminal`, Return). Remember this has not been run on a real Mac
-yet; if a step does not match what you see, open an issue at
+Terminal (Command and Space, type `Terminal`, Return). Remember that no run on a real Mac has
+been recorded yet; if a step does not match what you see, open an issue at
 https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting/issues and say what happened.
 
 1. Install Python 3.11: download the macOS installer from python.org and run it, or, if you use
@@ -1249,9 +1264,13 @@ The third line updates the program's record of its own version, so the tables ca
 `pipeline_version`; it installs nothing else. If `git diff --stat v0.2.0 v0.2.1 -- constraints` lists
 any file, or the release's `CHANGELOG.md` section says the dependencies changed, the packages changed
 too: run the `uv pip install` lines of step 4 of your set-up again instead (`v0.2.0` stands for the
-release you are on). The last line prints the version and the git commit; both should match the
-release. If git refuses because files in the program's folder were changed, ask whoever maintains
-the tool before going on. To go back, check out the old tag the same way.
+release you are on). The last line prints the code's version and the git commit; both should match
+the release. It reads the version from the code, so it shows the new version even if the third line
+was skipped. The version the tables record comes from the program's record:
+`.venv\Scripts\python.exe -c "import importlib.metadata as m; print(m.version('germquant'))"` (Mac or
+Linux: `.venv/bin/python`) must print the release's version too. If git refuses because files in the
+program's folder were changed, ask whoever maintains the tool before going on. To go back, check out
+the old tag the same way.
 
 ## Words you might not know
 

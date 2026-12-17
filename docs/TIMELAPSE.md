@@ -5,7 +5,7 @@ Status: the reader ("Reading one timepoint"), the series loop with its resume lo
 the drift registration ("Registration") and its piecewise variant along the gonad axis ("Piecewise
 registration"), the tracking exchange ("Tracking"), the flow-prior linking backend ("Flow-prior linking") and the
 biologist validation ("Validating the linking") are implemented and tested on synthetic series; the flow-prior
-backend has also been scored on simulated series with known identities, not yet on hand-followed real nuclei. The first real series (the October 2026 DLW93 hermaphrodite) has
+backend has also been scored on simulated series with known identities, not yet on hand-followed real nuclei. The first real series (a lab hermaphrodite movie) has
 been run through the loop, the registration, the linking and the piecewise registration (results and their
 limits in FIRST_LOOK.md, the lab's own report on its first live-imaging runs, which is not in the repository); the hand-followed validation set has been picked but not
 yet followed, so no linking result is validated. The design is [DESIGN_timelapse.md](DESIGN_timelapse.md).
@@ -1173,9 +1173,9 @@ germquant register results/SERIES --max-step-at 6=40 [--max-step-at 9=45]
 germquant register results/SERIES --prior stage --nd2 <movie folder>/MOVIE.nd2
 ```
 
-Why. The lab's heat-shock movies (the lab's first-look report on them, not in the repository, sections 4 and 5)
-have three hand re-centrings of the stage, 19.9 to 36.9 um (20261008 into t8, 20261013 herm into t9, 20261020 into
-t6), and crawls, whole-field GFP moves of 6 to 16 um between frames. The cap is a clip after the estimate: the
+Why. The lab's heat-shock movies (the lab's first-look report on them, not in the repository, sections 4 and 5;
+called movies 1 to 6 here) have three hand re-centrings of the stage, 19.9 to 36.9 um (movie 1 into t8, movie 2
+into t9, movie 4 into t6), and crawls, whole-field GFP moves of 6 to 16 um between frames. The cap is a clip after the estimate: the
 full-field correlation finds every re-centring within 0.13 to 0.86 um of the motion forensics once the cap lets it
 through, but the 5 um default shortens it, so the runs set `--max-step-um 40` or 45 for the whole movie and gave up
 the cap everywhere else. Refocusing is recorded in the file before any pixel is read.
@@ -1193,7 +1193,7 @@ tables of the earlier live-imaging analysis's metadata reader within their 4-dec
 
 `--prior stage` keeps the record next to the series record as `<stem>__stage_record.json`
 (`"format": "germquant.stage_record/1"`): the source, the stack, the series' own timepoints only and the events
-between its first and last timepoint (a part folder gets its own; the 20261022 t25 to t36 folder holds nothing of t0
+between its first and last timepoint (a part folder gets its own; the movie 5 t25 to t36 folder holds nothing of t0
 to t24). It is found in this order: `--nd2 PATH`; else the series record's `file_path` when it is an .nd2 that
 exists (both read and written as the record file); else an existing `<stem>__stage_record.json` (a folder moved
 without its nd2, the simulator), refused when its `series_id` is another series'; else the command exits 1 saying
@@ -1201,7 +1201,7 @@ which to give. An nd2 that nd2 cannot open exits 1 with nd2's reason. An nd2 who
 series record's, or whose first-frame time stamps differ from the series record's `t_seconds` by more than 1 ms at
 any timepoint, is refused and nothing is written: it is not the movie the series was run from. The series record's
 times are the stamps of the same frames, so the run's own movie matches to the bit (all six shown movies), while
-two movies of one protocol do not (20261013 herm and herm001, both 25 timepoints, differ by up to 0.155 s; every
+two movies of one protocol do not (movies 2 and 3, both 25 timepoints, differ by up to 0.155 s; every
 shown pair of the same length differs by more than 0.1 s). The record is read at `register` time, not at `run`
 time: a run-time key would change the config hash, and `--resume` would then segment every timepoint again.
 
@@ -1220,7 +1220,7 @@ The cap of the gap into timepoint T is, in this order:
    re-centring the shown stage moved at most 0.95 um) plus, when the stack z step is 0.5 um or more (every ZDrive
    step of that size falls in a paused gap), as much of it as the estimate's own z uses: min(|stack dz|, |estimate
    dz|), for the piecewise registration the largest |dz| over the gap's segments. Source `prior:stage`. The cap clips
-   the 3D length, so adding the full focus step would also admit that much xy (at 20261013 herm t3 to t4, a stack z
+   the 3D length, so adding the full focus step would also admit that much xy (at movie 2 t3 to t4, a stack z
    step of -8.26 um with no stage move, an xy-only step of up to 13.26 um would have passed a base of 5); the focus
    allowance is spent on z only. A seeded piecewise step leaves the stage xy term out (the seed carries the move). A
    base of 0 stays "no cap".
@@ -1232,32 +1232,32 @@ report's rigid GFP registration A:
 | cap rule | gaps capped |
 |---|---|
 | `--max-step-um 5` (the default), no prior | 21, the three re-centrings among them |
-| `--max-step-um 5 --prior stage` | 14, all crawl or refocus gaps (largest 16.1 um, 20261013 herm t5 to t6); no re-centring |
-| `--max-step-um 10 --prior stage` | 5 crawls (20261020 t3 to t4, 20261013 herm t4 to t5 and t5 to t6, 20261008 t3 to t4 and t4 to t5) |
+| `--max-step-um 5 --prior stage` | 14, all crawl or refocus gaps (largest 16.1 um, movie 2 t5 to t6); no re-centring |
+| `--max-step-um 10 --prior stage` | 5 crawls (movie 4 t3 to t4, movie 2 t4 to t5 and t5 to t6, movie 1 t3 to t4 and t4 to t5) |
 | `--max-step-um 15 --prior stage` | none |
 | `--max-step-um 15` or 20, no prior | 4 or 2 |
 
-Spending the focus allowance on z only costs two gaps at a base of 5 (20261013 herm t3 to t4 and 20261022 t33 to t34)
-and two at 10 (20261013 herm t5 to t6, 20261008 t3 to t4) that a full focus allowance would have let through: crawls
+Spending the focus allowance on z only costs two gaps at a base of 5 (movie 2 t3 to t4 and movie 5 t33 to t34)
+and two at 10 (movie 2 t5 to t6, movie 1 t3 to t4) that a full focus allowance would have let through: crawls
 the rigid step got right, which the base must cover anyway. So for these movies `--max-step-um 15 --prior stage` (or
 20 for margin): the crawls, which the record cannot see, set the base. With it every rigid step of the seven shown
 base folders equals the report's A table bit for bit, nothing is capped, and the cap is raised at 63 of the 64 gaps
-with a recorded stage move or stack z step, by exactly the rule above (at the 64th, 20261008 t2 to t3, the rigid
+with a recorded stage move or stack z step, by exactly the rule above (at the 64th, movie 1 t2 to t3, the rigid
 step's z is exactly 0, so its 0.69 um focus step adds nothing and `cap_source` stays `max_step_um`).
 
 The flags, in `prior_flags` (";"-joined) and the report's `prior` block, are advisory: nothing is changed by one.
 
 * `z_beyond_record`: the estimate's |dz| (before the cap; for the piecewise registration any segment's) is more
   than 2.5 um above the record's |dz|. On the 125 shown gaps it marks exactly three, all failures of the report's
-  check, by 3.61, 3.79 and 2.81 um: 20261013 herm001 t12 to t13 (a sample move at the z wrap with no refocus),
-  20261022 t34 to t35 (the dim frame) and 20261008 t0 to t1 (where the forensics' two z estimators disagree). At the
-  102 gaps that pass the check the estimate exceeds the record's |dz| by at most 1.87 um (20261020 t6 to t7); a
+  check, by 3.61, 3.79 and 2.81 um: movie 3 t12 to t13 (a sample move at the z wrap with no refocus),
+  movie 5 t34 to t35 (the dim frame) and movie 1 t0 to t1 (where the forensics' two z estimators disagree). At the
+  102 gaps that pass the check the estimate exceeds the record's |dz| by at most 1.87 um (movie 4 t6 to t7); a
   threshold of 2.0 um marks the same three gaps, 3.0 um only the first two.
-* `no_shared_depth`: the two stacks share no depth (20261022 t24 to t25; not inside any shown series).
+* `no_shared_depth`: the two stacks share no depth (movie 5 t24 to t25; not inside any shown series).
 * `stage_step_mismatch` (rigid only): at a recorded stage move of 1 um or more the estimate's xy length differs from
   the stage step's by more than the base cap (5 um when the base is 0), or, at a stage move of 5 um or more, is under
   half the stage step. The second rule catches a step locked near zero at any base, where the first alone goes blind
-  once the base reaches the stage step (at `--max-step-um 20` a lock at the 19.9 um re-centring of 20261008 would
+  once the base reaches the stage step (at `--max-step-um 20` a lock at the 19.9 um re-centring of movie 1 would
   differ by less than the base). The three re-centrings differ by 2.5 to 4.5 um and moved 0.86 to 0.91 of the stage
   step, so neither rule marks them. Lengths only: a match of the right length in another direction is not caught,
   since that needs the scope's stage to image mapping, which the prior leaves out.
@@ -1270,9 +1270,9 @@ stage move is larger than `--margin-um`: its crops cannot follow it (use `--seed
 
 No z seed. The record bounds z and flags it; it does not seed it. At the 63 shown gaps with a ZDrive step of 0.5 um
 or more the image z step over the ZDrive step has a median of -0.22 and ranges from -9.6 to +0.8 (the microscopist refocuses to
-follow the sample), so a z search centred on a fraction of the focus step would move 20261013 herm t5 to t6 out of
-the window (-1.66 um would read +10.54) and bring no true value into it, and the one real z failure (20261013
-herm001 t12 to t13) had no focus move to centre on.
+follow the sample), so a z search centred on a fraction of the focus step would move movie 2 t5 to t6 out of
+the window (-1.66 um would read +10.54) and bring no true value into it, and the one real z failure (movie 3
+t12 to t13) had no focus move to centre on.
 
 ### Seeding the piecewise registration (`--seed rigid`)
 
@@ -1319,14 +1319,14 @@ nearest of the five forensics windows along the gonad):
 
 | movie | registration | segment steps within 1 um of their window | full-length tracks | continuing at the gaps that matter |
 |---|---|---|---|---|
-| 20261020 s2, t0 to t24 | unseeded, cap 40 (what main can do) | 95 of 96 (one 20.5 um off at the re-centring) | 433 | re-centring t5 to t6: 0.784 |
-| 20261020 s2, t0 to t24 | `--seed rigid`, cap 10 | 95 of 96 (worst 1.10 um) | 525 (rigid A 426) | crawl 0.970 and 0.973, re-centring 0.967, t6 to t7 0.824 (A 0.934, 0.789, 0.965, 0.820) |
-| 20261013 herm, t0 to t24 | `--seed rigid`, cap 10 | 95 of 96 | 95 (A 76) | t3 to t6: 0.908, 0.899, 0.984 (the report's part at cap 10: 0.908, 0.587, 0.667); re-centring 0.943 |
-| 20261013 herm001, t0 to t24 | unseeded / seeded, cap 10 | 84 / 92 of 96 | 0 / 0 | crawls t0 to t1 0.496 / 0.538, t6 to t7 0.810 / 0.834; t12 to t13 0.000 (the z wrap) |
-| 20261008, t0 to t24 | `--seed rigid`, cap 10 | 84 of 96 (2 capped) | 154 (A 123) | t0 to t1 0.718, t1 to t2 0.641; re-centring 0.989 |
-| 20261008, t0 to t24 | the same with `--prior stage` | 84 of 96 (1 capped) | 194 | t1 to t2 0.785 (its 3.3 um refocus raises that gap's cap) |
-| 20261008, t0 to t7 | `--seed-table` of a `--taper 0.25` rigid table | 19 of 28 (27 within 2 um) | 211 of 573 tracks (the part at cap 10: 124 of 725) | t1 to t2 0.817 (A 0.692, the part 0.651) |
-| 20261022 t25 to t36, 20260917 | unseeded and seeded | 39 of 44; 72 of 72 | 22; 1 | unchanged |
+| movie 4 s2, t0 to t24 | unseeded, cap 40 (what main can do) | 95 of 96 (one 20.5 um off at the re-centring) | 433 | re-centring t5 to t6: 0.784 |
+| movie 4 s2, t0 to t24 | `--seed rigid`, cap 10 | 95 of 96 (worst 1.10 um) | 525 (rigid A 426) | crawl 0.970 and 0.973, re-centring 0.967, t6 to t7 0.824 (A 0.934, 0.789, 0.965, 0.820) |
+| movie 2, t0 to t24 | `--seed rigid`, cap 10 | 95 of 96 | 95 (A 76) | t3 to t6: 0.908, 0.899, 0.984 (the report's part at cap 10: 0.908, 0.587, 0.667); re-centring 0.943 |
+| movie 3, t0 to t24 | unseeded / seeded, cap 10 | 84 / 92 of 96 | 0 / 0 | crawls t0 to t1 0.496 / 0.538, t6 to t7 0.810 / 0.834; t12 to t13 0.000 (the z wrap) |
+| movie 1, t0 to t24 | `--seed rigid`, cap 10 | 84 of 96 (2 capped) | 154 (A 123) | t0 to t1 0.718, t1 to t2 0.641; re-centring 0.989 |
+| movie 1, t0 to t24 | the same with `--prior stage` | 84 of 96 (1 capped) | 194 | t1 to t2 0.785 (its 3.3 um refocus raises that gap's cap) |
+| movie 1, t0 to t7 | `--seed-table` of a `--taper 0.25` rigid table | 19 of 28 (27 within 2 um) | 211 of 573 tracks (the part at cap 10: 124 of 725) | t1 to t2 0.817 (A 0.692, the part 0.651) |
+| movie 5 t25 to t36, movie 6 | unseeded and seeded | 39 of 44; 72 of 72 | 22; 1 | unchanged |
 
 On a re-centring scenario of the tracker simulator (`<work dir>/regpriors_work/sim/recentre_sim.py`, on
 `<work dir>/trackers_work/sim/`: its `nohs_like` motion plus crawls of 9.9 and 7.6 um into t4 and t5 with a 1.5
@@ -1338,7 +1338,7 @@ unseeded at cap 10 (its step into t6 capped), 122 and 0.545 rigid at cap 40 or a
 0.082 rigid at the default cap of 5 um (`regpriors_work/sim/data/recentre_crawl/e5_scores.csv`).
 
 A limit, measured: the segments stay the origin's. Tissue that comes into the field after a re-centring lies beyond
-the outermost segment centre and takes that segment's displacement. On 20261020 at t6 to t7 the 222 nuclei at x below
+the outermost segment centre and takes that segment's displacement. On movie 4 at t6 to t7 the 222 nuclei at x below
 30 um (a cluster at the left field edge that joins the gonad after the re-centring) continue 0.568 under the seeded
 registration, against 0.919 under the report's part t6 to t24 whose origin is t6; the nuclei at x of 60 um or more
 continue 0.933 under both. So use one seeded registration to keep tracks across a re-centring, and still start a part
@@ -1351,7 +1351,7 @@ germquant register results/SERIES --mode piecewise --axis-guard [--seed rigid]
 ```
 
 Why. The segments are placed on the origin's axis, and when the axis stage folded the origin's axis (two limbs side
-by side, as at 20261020 t0 at xy stride 4), equal-count segments put spatially distant nuclei into one segment: there
+by side, as at movie 4 t0 at xy stride 4), equal-count segments put spatially distant nuclei into one segment: there
 the t0 to t5 segment steps were up to 2.60 um off their forensics windows.
 
 The measure (the spread ratio): for each of the origin's K equal-count segments, the 5th to 95th percentile range of
@@ -1369,7 +1369,7 @@ PC1 is straight by construction, so it always reads well on the spread ratio, an
 fits the gonad. The guard therefore records `pc1_variance_fraction`, the share of the origin's yx variance along PC1
 (1 for nuclei on a line), and when it trips with a fraction under 0.85 it warns, in the report and on the console,
 that the straight axis it fell back on is a poor fit (a curved or L-shaped germline). At the five shown timepoints
-where the ratio is above 4, PC1 explains 0.962 to 0.973; it explains under 0.85 at 36 others (20261020 from t6 on,
+where the ratio is above 4, PC1 explains 0.962 to 0.973; it explains under 0.85 at 36 others (movie 4 from t6 on,
 where the germline curves), whose axes are sound (ratios 0.85 to 2.96), so the guard keeps them.
 
 Storage. The table gains `axis_source` on every row ("pc1", or the default axis's source when the guard did not trip)
@@ -1380,15 +1380,15 @@ those columns (no refit). A table without `axis_source` is read exactly as befor
 tripped, the axis used, PC1's numbers and variance fraction, the warning (or none) and the segment spans before and
 after.
 
-Evidence, over the 156 shown timepoints: the ratio is above 4 at five, 39.6 (20261020 s4 t0, the fold), 17.9
-(20261013 herm t2), 5.95 and 5.10 (20261013 herm t22 and t21) and 4.96 (20261013 herm t0); every other timepoint
-reads 0.85 to 3.42. Among the origins of the report's parts the guard trips at 20261020 s4 t0 and 20261013 herm t0
+Evidence, over the 156 shown timepoints: the ratio is above 4 at five, 39.6 (movie 4 s4 t0, the fold), 17.9
+(movie 2 t2), 5.95 and 5.10 (movie 2 t22 and t21) and 4.96 (movie 2 t0); every other timepoint
+reads 0.85 to 3.42. Among the origins of the report's parts the guard trips at movie 4 s4 t0 and movie 2 t0
 only.
 
-* 20261020 s4, t0 to t5 (unseeded, cap 15): with PC1, 20 of 20 segment steps within 1 um of their windows instead of
+* movie 4 s4, t0 to t5 (unseeded, cap 15): with PC1, 20 of 20 segment steps within 1 um of their windows instead of
   14, the largest error 0.87 um instead of 2.60, 573 full-length tracks instead of 562. Over the whole movie with
   `--seed rigid`: 96 of 96, 493 full-length tracks (A 406).
-* 20261013 herm t0 trips at 4.96 and costs nothing: 95 of 96 segment steps within 1 um either way, 94 full-length
+* movie 2 t0 trips at 4.96 and costs nothing: 95 of 96 segment steps within 1 um either way, 94 full-length
   tracks against 95.
 * The test gonad of test_timelapse_piecewise with its axis turned back at the middle reads 7.4 (a threshold of 8
   would miss it); its straight axis reads 0.9.

@@ -22,7 +22,7 @@ import tifffile
 from scipy import ndimage as ndi
 from skimage.segmentation import watershed
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
 SP = chload.SP
@@ -35,11 +35,11 @@ SMOOTH_UM, BG_UM, K_THRESH, VMIN, VMAX = 0.15, 0.513, 4.48, 0.003, 15.0
 DZ = 6
 DBINS = np.arange(0.0, CYTO_UM + 1e-6, 0.25)
 PAD = 30
-OUTDIR = r"C:/Users/ryane/coloc_analysis/pc_lamin_rows"
+OUTDIR = r"<work dir>/coloc_analysis/pc_lamin_rows"
 os.makedirs(OUTDIR, exist_ok=True)
 
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import crescent_axis as _ca
 
 find_run = _ca.find_run      # shared data-location resolution (one list of run/nd2 dirs, incl. N2 dry-ice)

@@ -2,6 +2,9 @@
 and report per-nucleus spot counts. Confirms (a) SpotMAX runs on our data, (b) cellpose-4.2 masks
 load, (c) the pipe API usage. Prints each step's return type so we learn the exact interface.
 """
+import os
+import sys
+
 import numpy as np
 import pandas as pd
 import tifffile
@@ -9,9 +12,9 @@ import tifffile
 import germquant.io.nd2_reader as R
 import spotmax.pipe as P
 
-# data lives in the (frozen) original repo; the fork just reads it
-ND2 = r"C:\Users\ryane\C_elegans_ml\data\raw_examples\madeleline images\20251105_N2_noHS\20251105_N2_nohs_HERM _001.nd2"
-LAB = r"C:\Users\ryane\C_elegans_ml\results_germline\20251105_N2_nohs_HERM _001__nuclei_labels.tif"
+# a lab .nd2 and its nucleus label image, from the environment
+ND2 = os.environ.get("GERMQUANT_REAL_ND2") or sys.exit("set GERMQUANT_REAL_ND2 (a RAD-51 .nd2)")
+LAB = os.environ.get("GERMQUANT_REAL_LABELS") or sys.exit("set GERMQUANT_REAL_LABELS (its nuclei_labels.tif)")
 SP = (0.2, 0.108333, 0.108333)
 CY, CX, H = 1761, 1423, 250
 

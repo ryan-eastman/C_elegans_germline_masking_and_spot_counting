@@ -175,8 +175,10 @@ On a Linux cluster use `--nv`.
 
 One check: one gonad (one full-size confocal z-stack from a lab imaging set), one run each.
 
-- The image was built once from `apptainer.def` at commit ae2153b. That is before 0.2.0, so it counted with the
-  earlier default spot settings.
+- The image was built once, with the pipeline at commit ae2153b, from this `apptainer.def` as it stood before it
+  was added to the repository (only its comments have changed since). The repository's own `apptainer.def` at
+  ae2153b is an older file that wraps a Docker image. Commit ae2153b is before 0.2.0, so the image counted with
+  the earlier default spot settings.
 - The recipe was the lab's RAD-51 counting recipe: Cellpose nucleus segmentation on the GPU, germline, axis and
   SpotMAX spots.
 - The reference was a native run of the same stack on the lab's Windows PC (no container).

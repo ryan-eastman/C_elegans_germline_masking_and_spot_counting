@@ -3,6 +3,7 @@ the pipeline wiring and `restage`."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +17,8 @@ from germquant.staging import assign_zones, load_traces, project_to_polyline, sa
 from germquant.staging.tracer import restage
 
 ROOT = Path(__file__).resolve().parents[1]
-ANALYSIS_STAGING = Path("C:/Users/ryane/coloc_analysis/staging")      # the August per-gonad staging tables (local)
+_STAGING = os.environ.get("GERMQUANT_COLOC_STAGING")
+ANALYSIS_STAGING = Path(_STAGING) if _STAGING else None   # the August per-gonad staging tables (local)
 
 
 def test_projection_geometry():
@@ -36,9 +38,10 @@ def test_assign_zones_thirds_and_cutoff():
     assert (z["off_axis_cut_um"] == 20.0).all()
 
 
-@pytest.mark.skipif(not (ANALYSIS_STAGING / "zones").is_dir(), reason="August staging tables not on this machine")
+@pytest.mark.skipif(ANALYSIS_STAGING is None or not (ANALYSIS_STAGING / "zones").is_dir(),
+                    reason="August staging tables not on this machine (set GERMQUANT_COLOC_STAGING)")
 def test_ported_geometry_reproduces_the_august_zone_tables():
-    """The stage's geometry must reproduce the zones Ryan's re-trace produced, nucleus by nucleus."""
+    """The stage's geometry must reproduce the zones the project lead's re-trace produced, nucleus by nucleus."""
     traces = json.loads((ROOT / "analysis" / "coloc" / "staging" / "pachytene_traces.json").read_text(encoding="utf-8"))
     checked = 0
     for iid, t in traces.items():

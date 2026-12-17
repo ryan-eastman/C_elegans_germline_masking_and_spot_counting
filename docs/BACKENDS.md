@@ -446,7 +446,8 @@ resolved parameters through, and its outputs are byte-identical to the code befo
 existed (the synthetic goldens run this path for real). Its settings up to config hash 84bdda5a5230
 (`--profile spotmax_8666f07`) are the only ones cross-validated against Imaris
 (`docs/SPOTMAX_VALIDATION.md`); the current default (config hash 421f8fa2a6b5) did not pass its tuning's
-selection rule and has no test result (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). SpotMAX's
+selection rule and has no test result; the change is post hoc and outside the benchmark protocol's
+decision rules (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). SpotMAX's
 minimum-distance peak filter runs as germquant's exact
 replica (`germquant.spots.peak_filter`: the same output, without the cost that grew with the square of
 the candidate count; `docs/PERFORMANCE.md`).

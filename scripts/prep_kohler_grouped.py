@@ -13,13 +13,15 @@ ENTIRELY to train. Result: test = held-out, lab-scale, no shape shared with trai
 import csv
 import glob
 import os
+import sys
 
 import numpy as np
 import tifffile
 from skimage.io import imread
 from skimage.segmentation import relabel_sequential
 
-SRC = r"C:/Users/ryane/Cellpose_germlineNuclei/training/trainingData"
+SRC = os.environ.get("GERMQUANT_KOEHLER_SRC") or sys.exit(
+    "set GERMQUANT_KOEHLER_SRC (the folder of the Koehler training images and masks)")
 OUT = "data/train_kohler_grp"
 LAB_SCALE = 0.10833           # held-out test scale (matches the lab microscope's 0.1083 um/px)
 

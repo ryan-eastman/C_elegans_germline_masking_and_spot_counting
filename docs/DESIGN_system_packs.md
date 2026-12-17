@@ -32,7 +32,7 @@ section 17.1 lists its fixes.
 The PI wants a modular tool that people outside C. elegans meiosis can use. A user picks a system pack (models
 and presets trained or tuned for their system), runs it codeless in napari or headless with identical numbers,
 and trains on their own data. The first outside systems are cultured cells and yeast, with public datasets as
-benchmark data. The target is a Cell Reports Methods article. Its novelty is the framework (packs, provenance,
+benchmark data. The target is a methods article. Its novelty is the framework (packs, provenance,
 goldens, training loop, time-lapse) plus the in-house components, validated on several systems.
 
 ### 1.2 In scope
@@ -136,11 +136,15 @@ Only then does P0 record and pin the base commit (O1).
 - Lifted once (2026-12, config hash 84bdda5a5230 -> 421f8fa2a6b5) by the project lead's decision of 2026-12-17
   (roadmap step 15, the scheduled hash bump; docs/BENCHMARK_PROTOCOL.md, changelog entry 23). R1:
   config/config.yaml changed its spot settings; the comments of rad51_foci.yaml and live_syp2.yaml were
-  corrected; generic.yaml, generic_2d.yaml and the two bench profiles were re-pointed to the frozen
-  config/profiles/spotmax_8666f07.yaml, the previous default, with their settings unchanged. R2: the default
+  corrected; generic.yaml and the two bench profiles were re-pointed to the frozen
+  config/profiles/spotmax_8666f07.yaml, the previous default, with their settings unchanged, and
+  generic_2d.yaml, which extends generic.yaml, had a comment corrected. R2: the default
   run now takes the spotmax options chain and can write spots:cutoff_floor_used. 11.2: the synthetic goldens
   were regenerated. Fence: the moved pins were rewritten, with the old values kept in
-  tests/golden/default_invariants.json, block rebaseline_0_2_0. Every other rule stands.
+  tests/golden/default_invariants.json, block rebaseline_0_2_0. Every other rule stands. For the 0.2.0 release
+  this means: the scope check (G3) lists these paths and pins and docs/BENCHMARK_PROTOCOL.md (entry 23 appended),
+  and nothing else; in G4 the dry-ice runs must still equal the bc62476 tree, and the RAD-51 runs of the release
+  commit become the new reference tree (docs/RELEASE_CHECK.md, sections 1 and 2).
 - R3 New code in new modules. These keep their statements: segment_nuclei, nuclei._drop_small, the Cellpose 3D
   call, measure_objects, _merge_z_columns, the three TIFF writers, spots_to_image, nd2_reader.read_stack and
   read_nd2_metadata, and bioio_reader._spacing. Where a branch is unavoidable (cellpose_backend, detect_spots, the
@@ -1653,7 +1657,8 @@ P1 Packs core (L). Sections 3 and 5.1, including the C. elegans pack.
   12. With the engine installed non-editable into another project's environment, `pack list` names the missing
       built-in root and both fixes. `extends: generic.yaml` from outside the checkout then raises instead of
       binding to that project's or the working directory's config/ folder. packs.vendor copies a pack version
-      that then verifies; the Docker image built from the P1 Dockerfile lists the built-in packs (G13).
+      that then verifies; the Docker image built from the P1 Dockerfile lists the built-in packs (G13). (As of
+      0.2.0 the Dockerfile has never been built; docs/HPC.md.)
 
 P2a Projected segmentation and pack knobs (M). Sections 4.1, 4.2, 4.4 to 4.8 for projected runs.
 - Scope: planar.py's projected parts (project_image, the plane selectors including sharpest, segment_planar,
@@ -1956,12 +1961,15 @@ P9 Paper artefacts, deposits and release (L). Sections 1.5, 9 and 10 (paper part
      the developer), the time to first result and every blocking issue.
   4. Every pack version has a zip with its sha256 and a Zenodo DOI, written back into pack.yaml and CITATION.cff
      as a PATCH release.
-  5. Engine v0.2.0 is tagged after G1 to G13 with exact real goldens; plugin 0.2.0 is released with
-     germquant>=0.2,<0.3; the tag commit is an ancestor of main.
+  5. Engine v0.2.0 is tagged after the checks of docs/RELEASE_CHECK.md (G3 and G4 as section 2 says under the
+     lift of R1). G13, the container smoke step, was not run for 0.2.0, because no image of 0.2.0 was built
+     (CHANGELOG.md, Known issues); plugin 0.2.0 is released with germquant>=0.2,<0.3; the tag commit is an
+     ancestor of main.
   6. The engine v0.2.0 and plugin 0.2.0 tags each have a Zenodo DOI; the benchmark deposit has a DOI and carries
      the CC BY attributions; PAPER_REPRODUCE.md holds the key resources table draft and the limitations list.
-  7. pixi.toml and environment.yml are regenerated from the validated pins or removed, and the tutorials use the
-     README's install route (the engine as an editable checkout, the plugin in its own environment).
+  7. pixi.toml and environment.yml are regenerated from the validated pins or removed (0.2.0 removed them), and
+     the tutorials use the README's install route (the engine as an editable checkout, the plugin in its own
+     environment).
 
 ### 12.4 Docs
 

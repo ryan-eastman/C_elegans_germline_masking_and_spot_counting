@@ -70,7 +70,8 @@ silently corrupts every length/volume — so it is threaded through every 3D op,
 
 - **GPU (verified):** RTX 5090 = **sm_120**; needs **PyTorch ≥2.7 (cu128)** wheels (first stable with
   sm_120). `germquant check-gpu` asserts `torch.cuda.get_device_capability()==(12,0)`.
-- **Env:** `uv` venv on Windows (this box) / `pixi` for Linux+HPC; the trained model lives at
+- **Env:** a `uv` venv with the pinned `constraints/` files on Windows, Linux and Mac (README); the
+  Apptainer image from `apptainer.def` on a cluster (docs/HPC.md). The trained model lives at
   `models/models/germline_nuclei_combined` (gitignored, ~1.2 GB).
 - **Provenance:** every run writes `run_manifest.json` (git SHA, tool versions, resolved config,
   per-file voxel size); every output row carries `git_sha` + `config_hash`.
