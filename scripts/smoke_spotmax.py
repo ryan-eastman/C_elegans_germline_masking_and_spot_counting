@@ -1,4 +1,4 @@
-"""Smoke test: run SpotMAX headless spot detection on a Cahoon RAD-51 crop inside our nucleus masks,
+"""Smoke test: run SpotMAX headless spot detection on a lab RAD-51 crop inside our nucleus masks,
 and report per-nucleus spot counts. Confirms (a) SpotMAX runs on our data, (b) cellpose-4.2 masks
 load, (c) the pipe API usage. Prints each step's return type so we learn the exact interface.
 """

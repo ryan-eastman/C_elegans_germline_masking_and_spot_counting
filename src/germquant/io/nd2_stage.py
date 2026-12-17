@@ -9,7 +9,7 @@
   first and last frame), ``zdrive_um`` (the median Ti2 ZDrive, None when the file has no such tag) and ``n_frames``;
 * ``stack``: ``n_planes``, ``z_step_um``, ``z_device``, ``bottom_to_top`` and ``home_index`` of the ZStackLoop;
 * ``events``: ``time_s``, ``description`` and ``after_t_index``, the last timepoint whose first frame started at or
-  before the event (None for an event before the first timepoint; the rule of the Kate work's read_nd2_meta.py),
+  before the event (None for an event before the first timepoint; the rule of the lab's earlier read_nd2_meta.py),
   in time order; ``events_error`` says why there are none when the event list could not be read;
 * ``source``: the path, size, mtime, nd2 package version, file version and this reader's version.
 

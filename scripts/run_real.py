@@ -1,4 +1,4 @@
-"""End-to-end test of the new SpotMAX pipeline on a real Cahoon N2 control .nd2.
+"""End-to-end test of the new SpotMAX pipeline on a real lab N2 control .nd2.
 
 Runs the full pipeline: read -> segment nuclei (trained cellpose) -> isolate germline ->
 SpotMAX spots -> tidy tables + montage + label mask. chdir to repo root first so the relative

@@ -2,7 +2,7 @@
 multi-position parent + largeimage/10x scans), into <out>/<name>/, for cross-gonad validation.
 Sequential (GPU-serial), ~20 min each.
 
-  python scripts/cv_run.py --ndir "E:/Madeleine/N2/20251105_N2_HS" --out results_cv_hs
+  python scripts/cv_run.py --ndir "<image folder>" --out results_cv_hs
 """
 import argparse
 import glob

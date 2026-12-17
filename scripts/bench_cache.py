@@ -1,7 +1,7 @@
 """Build the detector bench cache: the exact inputs of the golden runs' spots stage, one folder per gonad.
 
-    python scripts/bench_cache.py [--manifest C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/manifest.json]
-        [--split-file tests/golden/rad51_split.json] [--cache-root C:/Users/ryane/germquant_golden/bench_cache]
+    python scripts/bench_cache.py [--manifest <golden-dir>/benchmarks/n2rad51_8666f07/manifest.json]
+        [--split-file tests/golden/rad51_split.json] [--cache-root <golden-dir>/bench_cache]
         [--tags TAG ...] [--z-chunk 8] [--verify-sha256] [--overwrite] [--additions tests/golden/rad51_additions.json]
 
 For every manifest entry whose results folder holds the golden pipeline outputs (nuclei table, label

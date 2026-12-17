@@ -7,7 +7,7 @@ registration"), the tracking exchange ("Tracking"), the flow-prior linking backe
 biologist validation ("Validating the linking") are implemented and tested on synthetic series; the flow-prior
 backend has also been scored on simulated series with known identities, not yet on hand-followed real nuclei. The first real series (the October 2026 DLW93 hermaphrodite) has
 been run through the loop, the registration, the linking and the piecewise registration (results and their
-limits in `C:/Users/ryane/live_results/FIRST_LOOK.md`); the hand-followed validation set has been picked but not
+limits in FIRST_LOOK.md, the lab's own report on its first live-imaging runs, which is not in the repository); the hand-followed validation set has been picked but not
 yet followed, so no linking result is validated. The design is [DESIGN_timelapse.md](DESIGN_timelapse.md).
 Nothing on this page changes a fixed image: its id, its tables, its stage record and its completion marker
 are byte for byte what they were, and tests/test_golden.py still gates that.
@@ -397,7 +397,7 @@ nucleus). Without axis positions at the first timepoint, a centerline is fitted 
 stage's curve fit instead. `axis_position_fixed_raw_um` evaluates the same axis at the raw centroid. Note
 which frame each velocity is in ("Which velocity is the flow" above): on that series the GFP rigid registration
 takes most of the flow out, so `axis_velocity_um_per_min` (registered) reads 0.066 where
-`axis_velocity_raw_um_per_min` reads 0.160 (`C:/Users/ryane/live_results/FIRST_LOOK.md`, section 8).
+`axis_velocity_raw_um_per_min` reads 0.160 (FIRST_LOOK.md, section 8; not in the repository).
 tests/test_timelapse_tracking.py plants a flipped frame and checks the velocity; tests/test_tranche3_fixes.py
 plants a curved gonad with a jittering per-frame origin and checks that the fixed-axis velocity recovers
 the true flow while the refitted one does not.
@@ -506,10 +506,10 @@ the median) carried 39 and 77 switches without being named, so once the note app
 `consensus_fraction` in the record. A step where many nuclei lose their partner can also bring it: with `--flow-k 12`
 (not the default) it named one late step of a heat-shock-like case, 0.49 of the median, where the motion was within
 the search. A whole-field jump of 6.5 um or more in the plane (the tests plant 6.5 to 7.5 um) or a stage re-centring
-like the 20 to 37 um of Kate Walsh's heat-shock movies, which the rigid registration's 5 um step cap cannot follow, is
+like those in the lab's heat-shock movies, which the rigid registration's 5 um step cap cannot follow, is
 where to expect it.
 
-**Evaluation on simulated series** (`C:/Users/ryane/trackers_work/sim`, README.md there; four scenarios, three seeds
+**Evaluation on simulated series** (`<work dir>/trackers_work/sim`, where `<work dir>` is a work folder on the lab workstation, not in the repository; README.md there; four scenarios, three seeds
 each, 25 timepoints 5 minutes apart, about 340 nuclei per timepoint, with known identities; calibrated to the
 published numbers of FIRST_LOOK.md, so absolute scores are not a prediction for the real series). Means over the seeds,
 whole field, `--gap 2 --max-dist-um 3.0`: identity switches / missing edges / fraction of visible lives tracked whole
@@ -1047,7 +1047,7 @@ the declared columns, `cap_um` (the cap of the gap into that timepoint; empty fo
 `refocus_pauses`, `stack_overlap_um` and `prior_flags`; the report gains `parameters.max_step_at` and
 `parameters.prior` (only the ones given), a top-level `prior` block and the cap and gap prior of each `steps`
 entry. Without them the table and the report are exactly what they were. The stage columns are in stage
-coordinates, not image axes: on the Ti2 of Kate's movies the image moved (dy, dx) = (-stage dy, +stage dx), at 0.86 to
+coordinates, not image axes: on the Ti2 of the lab's heat-shock movies the image moved (dy, dx) = (-stage dy, +stage dx), at 0.86 to
 0.91 of the stage step's length ("Per-gap caps and the acquisition record" below), so `stage_dy_um` and `step_dy_um`
 have opposite signs at a re-centring; and the image z step is mostly of the opposite sign to `stage_dz_um` (at 44 of
 the 63 shown gaps with a stack z step of 0.5 um or more).
@@ -1092,7 +1092,7 @@ germquant track-link results/SERIES --backend laptrack --registration piecewise
 Why: on the first real series the worm does not drift (the brightfield steps are 0.17 um or less), but the
 germline slides inside it non-rigidly, the proximal half up to 3.6 um per 5 minutes while the distal end
 barely moves. One translation per frame cannot describe that; registering on GFP breaks the distal links, on
-brightfield the proximal ones (`C:/Users/ryane/live_results/FIRST_LOOK.md`, section 7).
+brightfield the proximal ones (FIRST_LOOK.md, section 7; not in the repository).
 
 What it does (`germquant.timelapse.piecewise`):
 
@@ -1144,7 +1144,7 @@ nearly stationary nuclei, which is the point, but the tracks' speeds and `axis_v
 motion relative to the local flow. The flow is the registration (the cumulative displacement per segment) or
 `axis_velocity_raw_um_per_min` ("Which velocity is the flow" above).
 
-On the October series (`C:/Users/ryane/live_results/FIRST_LOOK.md`, sections 7 and 8; proxies only, no hand
+On the October series (FIRST_LOOK.md, sections 7 and 8, not in the repository; proxies only, no hand
 truth yet): at the 3.5 um proximal slide of the stride-2 run (t2 to t3), laptrack continued 0.997 of the germline
 nuclei after the piecewise registration against 0.834 after the rigid GFP one (which broke the distal half) and
 0.891 after the brightfield one (which broke the proximal half), and the median nearest-neighbour residual per
@@ -1170,10 +1170,10 @@ proximal segments moved 67 to 93 percent as far as the GFP crops while the whole
 ```
 germquant register results/SERIES --max-step-um 15 --prior stage
 germquant register results/SERIES --max-step-at 6=40 [--max-step-at 9=45]
-germquant register results/SERIES --prior stage --nd2 D:/live_local/kate/MOVIE.nd2
+germquant register results/SERIES --prior stage --nd2 <movie folder>/MOVIE.nd2
 ```
 
-Why. Kate Walsh's heat-shock movies (`C:/Users/ryane/live_results/kate_movies/KATE_FIRST_LOOK.md`, sections 4 and 5)
+Why. The lab's heat-shock movies (the lab's first-look report on them, not in the repository, sections 4 and 5)
 have three hand re-centrings of the stage, 19.9 to 36.9 um (20261008 into t8, 20261013 herm into t9, 20261020 into
 t6), and crawls, whole-field GFP moves of 6 to 16 um between frames. The cap is a clip after the estimate: the
 full-field correlation finds every re-centring within 0.13 to 0.86 um of the motion forensics once the cap lets it
@@ -1188,7 +1188,7 @@ columns are not in nd2's public API (0.11.3: `events()` zips the per-frame colum
 on these files, and `frame_metadata(i)` reports one position for every frame); they come from the reader's
 `_custom_tags()`, the one private call, and a version without it, or a file without the X, Y or Z column, is refused
 (`StageRecordUnavailable`, naming the nd2 version). On the six shown movies the record equals the per-timepoint
-tables of the Kate work's metadata reader within their 4-decimal rounding, events included (the six records took
+tables of the earlier live-imaging analysis's metadata reader within their 4-decimal rounding, events included (the six records took
 2.5 s).
 
 `--prior stage` keeps the record next to the series record as `<stem>__stage_record.json`
@@ -1269,7 +1269,7 @@ The unseeded piecewise registration with the prior also warns, in the report and
 stage move is larger than `--margin-um`: its crops cannot follow it (use `--seed rigid`).
 
 No z seed. The record bounds z and flags it; it does not seed it. At the 63 shown gaps with a ZDrive step of 0.5 um
-or more the image z step over the ZDrive step has a median of -0.22 and ranges from -9.6 to +0.8 (Kate refocuses to
+or more the image z step over the ZDrive step has a median of -0.22 and ranges from -9.6 to +0.8 (the microscopist refocuses to
 follow the sample), so a z search centred on a fraction of the focus step would move 20261013 herm t5 to t6 out of
 the window (-1.66 um would read +10.54) and bring no true value into it, and the one real z failure (20261013
 herm001 t12 to t13) had no focus move to centre on.
@@ -1284,7 +1284,7 @@ germquant register results/SERIES --mode piecewise --seed rigid --seed-table SAV
 
 Why. The piecewise registration cuts the same crop box out of both volumes, the segment's extent widened by
 `--margin-um`, so content that moved further than the margin is not in the moving crop: it cannot cross a stage
-re-centring, and the Kate runs registered the parts between re-centrings separately.
+re-centring, and the earlier live-imaging analysis registered the parts between re-centrings separately.
 
 What `--seed rigid` (key `timelapse.register.piecewise_seed`, code default none) does, per gap from timepoint a to b:
 
@@ -1314,7 +1314,7 @@ the reference box), `seed_source`, `cap_basis` ("departure"), and `cap_um` and `
 (the table, its sha256, its own report's parameters, the timepoints it capped, the seeded and unseeded gaps, the
 warnings) and `seed_um`, `departure_um` and `mov_crop_yx` per segment step.
 
-On the shown series (`C:/Users/ryane/regpriors_work/eval/`; laptrack 3.0 um, gap 2; the segment steps against the
+On the shown series (`<work dir>/regpriors_work/eval/`, not in the repository; laptrack 3.0 um, gap 2; the segment steps against the
 nearest of the five forensics windows along the gonad):
 
 | movie | registration | segment steps within 1 um of their window | full-length tracks | continuing at the gaps that matter |
@@ -1328,8 +1328,8 @@ nearest of the five forensics windows along the gonad):
 | 20261008, t0 to t7 | `--seed-table` of a `--taper 0.25` rigid table | 19 of 28 (27 within 2 um) | 211 of 573 tracks (the part at cap 10: 124 of 725) | t1 to t2 0.817 (A 0.692, the part 0.651) |
 | 20261022 t25 to t36, 20260917 | unseeded and seeded | 39 of 44; 72 of 72 | 22; 1 | unchanged |
 
-On a re-centring scenario of the tracker simulator (`C:/Users/ryane/regpriors_work/sim/recentre_sim.py`, on
-`C:/Users/ryane/trackers_work/sim/`: its `nohs_like` motion plus crawls of 9.9 and 7.6 um into t4 and t5 with a 1.5
+On a re-centring scenario of the tracker simulator (`<work dir>/regpriors_work/sim/recentre_sim.py`, on
+`<work dir>/trackers_work/sim/`: its `nohs_like` motion plus crawls of 9.9 and 7.6 um into t4 and t5 with a 1.5
 um gradient along the gonad, a 27.2 um re-centring into t6 and its acquisition record; scored against the true
 identities, means of three seeds) the seeded registration links every nucleus across the re-centring and is as good
 as the simulator's own tissue displacement used as the registration: 17 identity switches and 0.766 of the lives
@@ -1467,14 +1467,14 @@ edited. Every new key is read with a code default; the new schema entries are ap
 
 The registration priors (`--max-step-at`, `--prior stage`, `--seed`, `--seed-table`, `--axis-guard` and their keys)
 are opt-in: without them `register` runs main's statements in main's order and writes the same tables and reports.
-Checked on 2026-10-24, last after the review fixes (`C:/Users/ryane/regpriors_work/identity/` and
+Checked on 2026-10-24, last after the review fixes (`<work dir>/regpriors_work/identity/` and
 `regpriors_work/fixes/identity/`), by running every registration and linking command of the existing fixtures
 (rigid: default, `--reference t0`, `--rigid`, `--channel brightfield`, `--taper 0.25`, `--max-step-um 1.0` on three
 fixtures; piecewise: default and `--segments 3`; track-link with laptrack rigid and piecewise, `overlap_inhouse` and
-`laptrack_flow`) and the Kate runs' own commands on a copy of the shown 20261020_herm_s4 under 0c29949 and under this
+`laptrack_flow`) and the commands of the earlier live-imaging analysis on a copy of one shown movie under 0c29949 and under this
 code: every CSV equal as text, every parquet equal value for value and every JSON equal, apart from the git sha, the
 timestamps and the elapsed times (39 CSV, 39 parquet and 33 JSON files). The review's own set gave the same: eight
 fixtures (among them the 240 um moved gonad, one without brightfield, a jump in the nuclei only, a rotation and a
 manifest that names the new keys at their code defaults) under 8 rigid, 6 piecewise and 5 linking variants, and the
-Kate commands on a copy of the shown 20261013_herm_s4 (122 CSV, 122 parquet, 106 JSON and 204 console outputs). The
-rigid and piecewise tables of both copies also equal the Kate report's own tables of 8eb73de.
+commands of that analysis on a copy of another shown movie (122 CSV, 122 parquet, 106 JSON and 204 console outputs). The
+rigid and piecewise tables of both copies also equal the tables in that analysis's own report, made at 8eb73de.

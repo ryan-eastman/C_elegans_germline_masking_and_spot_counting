@@ -17,7 +17,7 @@ docs/DESIGN_system_packs.md, sections 11.1 to 11.3 (gates G1 to G5). The steps, 
                between platforms (scope "workstation" in the pins file, today the montage pixels), enforced
                on the lab workstation (G2)
   legacy       scripts/regression_diff.py $GERMQUANT_GOLDEN_LEGACY $GERMQUANT_CANDIDATE: the comparison with
-               the older golden tree C:/Users/ryane/germquant_golden/8666f07 stays at 0 failing
+               the older golden tree <golden-dir>/8666f07 stays at 0 failing
                comparisons (design 11.1 item 2, G4)
 
 golden and filelist run when GERMQUANT_GOLDEN and GERMQUANT_CANDIDATE are set, legacy when

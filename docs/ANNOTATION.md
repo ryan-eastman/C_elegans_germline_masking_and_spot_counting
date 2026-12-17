@@ -6,7 +6,7 @@ Jaccard 0.47 → 0.78, microPub Biology 2023). One-time effort; reused for every
 
 ## 1. Export slices to annotate
 ```bash
-germquant prep-training /nas/madeleine_images --config config/config.yaml \
+germquant prep-training /path/to/images --config config/config.yaml \
     --out training/raw --n-slices 3
 ```
 Exports 3 evenly-spaced **DAPI z-slices per gonad** (full-res, contrast-stretched 16-bit TIF)

@@ -3,8 +3,8 @@
 baked into the OME metadata, so Imaris loads it with the CORRECT calibration (no manual voxel entry,
 no z-squash) and you can build Surfaces straight from it to QC the segmentation against your DAPI.
 
-    python scripts/export_for_imaris.py --results results_germline --image 20251105 \
-        --nd2 "data/raw_examples/madeleline images/20251105_N2_noHS/20251105_N2_nohs_HERM _001.nd2"
+    python scripts/export_for_imaris.py --results results_germline --image <name> \
+        --nd2 "<image folder>/<name>.nd2"
     # or give spacing explicitly:
     python scripts/export_for_imaris.py --labels <labels>.tif --dz 0.2 --dy 0.108333 --dx 0.108333
 """
@@ -35,8 +35,8 @@ def main():
     elif a.dz:
         dz, dy, dx = a.dz, a.dy, a.dx
     else:
-        dz, dy, dx = 0.2, 0.108333, 0.108333          # the Cahoon default
-        print("WARNING: no --nd2/--spacing given; assuming Cahoon voxel (0.2, 0.108, 0.108) um")
+        dz, dy, dx = 0.2, 0.108333, 0.108333          # the lab microscope's voxel
+        print("WARNING: no --nd2/--spacing given; assuming the lab microscope's voxel (0.2, 0.108, 0.108) um")
 
     out = lab_path.rsplit(".tif", 1)[0] + "_imaris.ome.tif"
     dtype = np.uint16 if int(labels.max()) <= 65535 else np.int32

@@ -1,6 +1,6 @@
 """Build tests/golden/rad51_split.json, the pre-registered split record (docs/BENCHMARK_PROTOCOL.md).
 
-    python scripts/make_rad51_split.py [--ims-root C:/Users/ryane/n2_rad51_local/imaris]
+    python scripts/make_rad51_split.py [--ims-root <local Imaris folder>]
         [--hash-cache tests/golden/rad51_split.json] [--out tests/golden/rad51_split.json]
         [--no-metadata] [--only TAG [TAG ...] --base tests/golden/rad51_split.json]
 

@@ -25,7 +25,7 @@ _PS_QUOTES = "'\u2018\u2019\u201a\u201b"
 
 def _ps_quote(text: str) -> str:
     """``text`` as a PowerShell single-quoted string: each character PowerShell reads as a single quote is doubled,
-    so a folder such as "Ryan\u2019s data" stays one string."""
+    so a folder such as "Lab\u2019s data" stays one string."""
     return "'" + "".join(ch * 2 if ch in _PS_QUOTES else ch for ch in str(text)) + "'"
 
 

@@ -1,7 +1,7 @@
 """Build benchmarks/<name>/manifest.json: the pre-registered split joined with what exists on disk.
 
     python scripts/benchmark_manifest.py --truth-root <dir> [--name n2rad51]
-        [--split tests/golden/rad51_split.json] [--results-root C:/Users/ryane/germquant_golden/8666f07]
+        [--split tests/golden/rad51_split.json] [--results-root <golden-dir>/8666f07]
         [--out benchmarks] [--truth-file masks={stem}__imaris_labels.tif ...]
         [--additions tests/golden/rad51_additions.json --additions-results-root DIR
          --truth-check CSV [CSV ...] --spot-truth-decisions tests/golden/rad51_additions_decisions.json]

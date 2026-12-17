@@ -91,7 +91,7 @@ that voxel's position in the pipeline's convention; the sub-voxel detail stays i
 
 ## What an .ims holds (the 12 N2 RAD-51 projects, Imaris 10.2 and 11.0)
 
-Checked with h5py on the files under `C:/Users/ryane/n2_rad51_local/imaris/`:
+Checked with h5py on a local copy of the files (`<local Imaris folder>/`):
 
 * `DataSet/ResolutionLevel 0/TimePoint 0/Channel k/Data`: uint16, gzip, chunks (8, 256, 256), and
   PADDED to chunk multiples: (72, 2816, 2816) for an image of 2600 x 2600 x 71. The image is
