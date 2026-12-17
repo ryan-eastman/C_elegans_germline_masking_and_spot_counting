@@ -1,17 +1,23 @@
 cff-version: 1.2.0
-message: "If you use germquant in your work, please cite it using the metadata in this file."
+message: "If you use germquant in your work, please cite it using the metadata in this file, and cite the tools listed under references."
 type: software
-title: germquant
+title: "germquant: nucleus segmentation and RAD-51 spot counting in C. elegans germlines"
 abstract: >-
-  Reproducible 3D quantification of the C. elegans meiotic germline from confocal .nd2 z-stacks:
-  nucleus segmentation (Cellpose), germline isolation, gonad-axis linearization, RAD-51 focus
-  counting (SpotMAX) and SYP / PGL-1 colocalization, with tidy per-nucleus tables and provenance.
+  germquant quantifies confocal images of the C. elegans germline in 3D. It segments nuclei with a
+  fine-tuned Cellpose-SAM model, decides which nuclei belong to the gonad, fits the gonad axis and
+  counts RAD-51 foci in each nucleus with SpotMAX. Optional stages measure SYP / PGL-1
+  colocalization, trace the synaptonemal complex and stage pachytene from hand-drawn lines. It also
+  runs time-lapse movies (drift registration and nucleus tracking), other samples through system
+  packs (recipes with pinned models) and whole studies as project folders, which the
+  napari-germquant plugin can drive. Every output table records the code version, the git commit
+  and the settings fingerprint of the run that made it.
 authors:
   - family-names: Eastman
     given-names: Ryan
-    affiliation: "Colorado State University, Cahoon Lab"
-version: 0.1.0
-date-released: "2026-10-09"
+    affiliation: "Colorado State University"
+version: 0.2.0
+# date-released is a placeholder until the release is tagged: docs/RELEASE_CHECK.md sets it to the tag day.
+date-released: "2026-12-17"
 repository-code: "https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting"
 license: MIT
 keywords:
@@ -24,3 +30,30 @@ keywords:
   - Cellpose
   - SpotMAX
   - confocal microscopy
+references:
+  - type: article
+    title: "Cellpose-SAM: superhuman generalization for cellular segmentation"
+    authors:
+      - family-names: Pachitariu
+        given-names: Marius
+      - family-names: Rariden
+        given-names: Michael
+      - family-names: Stringer
+        given-names: Carsen
+    year: 2025
+    journal: bioRxiv
+    doi: "10.1101/2025.04.28.651001"
+    notes: "nucleus segmentation; germquant's nucleus model is a fine-tune of the Cellpose-SAM weights"
+  - type: article
+    title: "SpotMAX: A generalist framework for multidimensional automatic spot detection and quantification"
+    authors:
+      - family-names: Padovani
+        given-names: Francesco
+      - family-names: Schmoller
+        given-names: Kurt M.
+    year: 2026
+    journal: Science Advances
+    volume: 12
+    issue: 35
+    doi: "10.1126/sciadv.adw3811"
+    notes: "spot detection (the RAD-51 foci); 15 authors, the first and the last are shown"

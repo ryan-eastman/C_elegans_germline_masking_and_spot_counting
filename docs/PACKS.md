@@ -345,8 +345,8 @@ ASCII, dash, machine-path or unversioned `pack:` problem.
 
 `germquant --version` and `python -m germquant.packs --version` print the engine version, git sha and python.
 `python -m germquant.packs --version --json` prints them as JSON, with the interpreter (`executable`) and
-`features`: what this engine can do that its version string does not say, since the version stays 0.2.0.dev0
-through tranche 5. The napari plugin gates its docks on these names.
+`features`: what this engine can do that its version string does not say. The version was 0.2.0.dev0 until the
+0.2.0 release; the feature names remain the gate. The napari plugin gates its docks on these names.
 
 | feature | what it is |
 |---|---|

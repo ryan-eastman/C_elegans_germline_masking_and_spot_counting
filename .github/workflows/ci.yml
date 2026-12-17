@@ -34,10 +34,12 @@
 # The label names the macOS version, as GitHub advises for avoiding unwanted moves: macos-latest moves to each
 # new macOS (it is macOS 26 today). Design section 14 records the change (its macOS note of 2026-10-30).
 #
+# Linux runner: ubuntu-24.04, named by its version (not ubuntu-latest) so the image changes only through a commit.
+#
 # Budget (gate G1 of docs/DESIGN_system_packs.md): 15 minutes per job, and each PR records the CI time
 # it adds. windows-latest took 15.4 minutes on main 8eb73de (its Test step 13.9), so its tests run in
 # two jobs, shards 0 and 1: a shard takes every other file of the sorted tests/test_*.py list, and the
-# two together run every test file once. ubuntu-latest and macos-15 keep one job (shard "all"). If a
+# two together run every test file once. ubuntu-24.04 and macos-15 keep one job (shard "all"). If a
 # Windows shard passes the budget, rebalance the shards (the rule in the Test step) before trimming
 # tests (design section 14, the Train B answers of 2026-10-23). A rehearsal of the install and test
 # commands in a fresh environment on the workstation is recorded in tests/README.md; it dates from
@@ -80,7 +82,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             constraints: constraints/ci-cpu-2026-10.txt
             golden_rtol: "1e-12"
             shard: all
@@ -162,7 +164,7 @@ jobs:
 
       - name: Test
         # The full suite minus the "model" marker; the synthetic golden tests are part of it.
-        # ubuntu-latest and macos-15 (shard "all") run it in one job. windows-latest runs it in two (gate
+        # ubuntu-24.04 and macos-15 (shard "all") run it in one job. windows-latest runs it in two (gate
         # G1, 15 minutes per job): shard 0 and shard 1 each take every other file of the sorted
         # tests/test_*.py list, so the two together run every test file once. A shard first fails if
         # pytest would collect a test file outside that list (one in a subfolder, or a *_test.py), which

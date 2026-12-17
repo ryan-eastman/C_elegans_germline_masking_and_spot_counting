@@ -395,9 +395,9 @@ works without installing ruff). The rule set is written out in `pyproject.toml` 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main` and to `feat/**` branches, on pull requests
-and on demand (the "Run workflow" button). Four jobs, with Python 3.11: `ubuntu-latest`, `macos-15` (Apple
-Silicon; `macos-14` until 2026-10-30, as GitHub retires the macOS 14 images on 2026-11-02) and `windows-latest`
-twice, as shards 0 and 1, because one Windows job took 15.4 minutes against the 15-minute budget of gate G1:
+and on demand (the "Run workflow" button). Four jobs, with Python 3.11: `ubuntu-24.04` (named by its version, so
+the runner image changes only through a commit), `macos-15` (Apple Silicon) and `windows-latest` twice, as shards
+0 and 1, because one Windows job took 15.4 minutes against the 15-minute budget of gate G1:
 
 1. `uv` installs torch and torchvision as CPU wheels from the PyTorch CPU index (on macOS, the arm64
    wheels from PyPI, the CPU and Metal build), then germquant with the `gpu`, `spots`, `sc`, `dev` and
@@ -443,13 +443,12 @@ What CI does and does not prove: it shows that a clean machine can install the p
 and that the numbers are reproduced exactly on it. The references were made on the workstation, so
 a last-digit difference on another CPU or operating system would surface as a golden failure. That
 is a finding, not noise: first check whether a pin moved, then decide whether the difference is a
-platform effect that deserves a documented tolerance. Until the first green run on `ubuntu-latest`,
-Linux is unrehearsed: the install was resolved for Linux with `uv pip compile`, but the suite itself
-has only been run on Windows.
+platform effect that deserves a documented tolerance. CI runs the suite on Ubuntu 24.04, Windows and
+macOS 15; no install on a Linux desktop has been rehearsed.
 
 ## The real golden image sets
 
-Two sets of real gonads are frozen under `C:/Users/ryane/germquant_golden/8666f07/` (tags in
+Two sets of real gonads are frozen under `<golden-dir>/8666f07/` (tags in
 `tests/golden/real_manifest.json`):
 
 * `n2dryice_*` (7 gonads plus 4 stride-4 variants): the 4-channel N2 set of 2026-06-25 (DAPI, SYP-3, PGL-1,

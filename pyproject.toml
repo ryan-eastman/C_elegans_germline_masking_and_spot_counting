@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "germquant"
-version = "0.2.0.dev0"
+version = "0.2.0"
 description = "Reproducible 3D quantification of the C. elegans meiotic germline from confocal .nd2 z-stacks"
 readme = "README.md"
-# 3.11 is the floor the pinned envs (pixi.toml, environment.yml) target; the code uses
-# PEP 604 unions and is only tested on 3.11.
+# 3.11 is the floor and the version the constraints/ files target; the code uses PEP 604 unions
+# and is only tested on 3.11.
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Ryan Eastman" }]
