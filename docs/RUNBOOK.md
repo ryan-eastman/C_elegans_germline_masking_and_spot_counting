@@ -24,13 +24,17 @@ Each gonad stack is ~3 GB in RAM; ≥32 GB system RAM recommended.
 Then open `results_test\...__montage.png` and eyeball that nuclei outlines + spots look right, and
 `...__image_summary.csv` for `n_germline_nuclei` + `mean_spots`.
 
-## 2. Spot-detection config (already cross-validated; re-tune only for new conditions)
-The `spots:` block in `config/config.yaml` is **cross-validated against Imaris on N2 no-HS**:
-`thresholding_method: threshold_triangle`, `effect_size_min: 3.0`, `merge_z_columns: true`.
+## 2. Spot-detection config (re-tune only for new conditions)
+The `spots:` block in `config/config.yaml` (config hash 421f8fa2a6b5) is the default adopted in 2026-12 by
+the project lead's judgment, against its tuning's frozen selection rule and with no test result
+(`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23): `thresholding_method: threshold_triangle`,
+`effect_size_min: 0.0`, `spot_radius_z_um: 0.6`, `merge_z_columns: true` and the cutoff floor
+(`cutoff_floor_contrast: 1.0`, `cutoff_fallback_contrast: 3.0`). The previous default, cross-validated
+against Imaris on N2 (`effect_size_min: 3.0`, no z radius, no floor), is `--profile spotmax_8666f07`.
 
 | Symptom | Knob | Direction |
 |---|---|---|
-| Spots flooded with noise on some images | `effect_size_min` | raise (3 → 4–5) — but re-check against Imaris |
+| Spots flooded with noise on some images | `effect_size_min` | raise from 0 (the previous default was 3) and re-check against Imaris; an image flagged `spots:cutoff_floor_used` already had its cutoff lifted |
 | Real foci missed (counts too low) | `thresholding_method` | `threshold_triangle` (sensitive) vs `threshold_otsu` (stricter) |
 | One focus counted as 2–3 (z-stacking) | `merge_z_columns` / `z_merge_gap_um` | keep on; widen the gap if needed |
 | Nuclei merged / fragmented | retrain Cellpose (docs/ANNOTATION.md) | — |

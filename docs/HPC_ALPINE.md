@@ -55,6 +55,14 @@ input tree to the output tree, and writes `batch_summary.csv` at the end. **Resu
 re-running skips gonads with an existing `_done/<idx>.done`, so a walltime kill just picks up where
 it left off.
 
+Resume goes by the `_done/<idx>.done` markers alone: it does not notice a changed config or engine.
+Since the default spot counter changed (config hash 421f8fa2a6b5), finish an old batch on the old
+commit or container image, and run the new default into a new `output_root` (or delete `_done/`).
+Otherwise one output tree mixes counts of both recipes, and `batch_summary.csv` does not check that
+the config_hash agrees across images. Pulling a new container image mid-batch has the same effect
+(the image copies `config/` when it is built). Project mode (`--config project=DIR`) reruns every
+job after a config change.
+
 ## Notes / gotchas
 - **Config paths are relative to the working dir** (the channel map is loaded relative to the config
   file). Run `snakemake` from the repo root inside `$DST`, or bind the repo in (`GERMQUANT_BIND`).

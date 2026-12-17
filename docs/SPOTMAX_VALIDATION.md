@@ -1,5 +1,18 @@
 # SpotMAX spot-counting: integration + Imaris validation
 
+> Status (2026-12): this page validates the default up to config hash 84bdda5a5230 (commit 68768d2),
+> which `--profile spotmax_8666f07` still runs (effect_size_min 3.0, the z radius equal to the xy
+> radius, no cutoff floor). It was calibrated on the six no-heat-shock gonads of 2025-11-05 and
+> checked unchanged on the six heat-shock gonads of that day; among these twelve are the four that
+> later became the RAD-51 benchmark's test gonads, so that test is not independent of this recipe
+> either. The current default (config hash 421f8fa2a6b5: effect_size_min 0.0, spot_radius_z_um 0.6,
+> a cutoff floor) is not covered by this page. It did not pass the selection rule frozen for its
+> tuning, was adopted by the project lead's judgment after a second look at the benchmark's two
+> validation gonads, and has no test result (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). This
+> page found effect_size_min 3 a knife-edge, with lower minima over-counting at the old z radius of
+> 0.3 um ("Honest caveats"); no public evidence supports effect_size_min 0.0 with a z radius of
+> 0.6 um.
+
 **Date:** 2026-06-17 · **Pipeline:** `segment → isolate germline → SpotMAX spots → Imaris`
 **Test image:** `20251105_N2_nohs_HERM_001` (N2 control, 2600×2600×71, voxel 0.108×0.108×0.2 µm)
 
@@ -23,7 +36,7 @@ multi-agent reviews that caught and corrected several of my own conclusions (see
 
 ## 2. Validation vs Imaris (same image)
 
-The `.ims` for this exact gonad (`E:\Madeleine\N2\20251105_N2_noHS\…HERM _001.ims`) is the ground
+The `.ims` for this exact gonad (on the lab data drive, path withheld) is the ground
 truth: **146 nuclei (Surfaces) + 1222 RAD-51 spots (Spots)**. It is the same gonad as
 `20251105_N2_nohs_HERM_1.xlsx` (146/146 surfaces agree to ~1e-3 µm in position and volume — not a
 coincidental count tie). The lab's canonical per-nucleus number for it (xlsx coloc method) = **5.81**.

@@ -143,7 +143,10 @@ def test_lint_refuses_a_misspelt_key_and_a_deny_listed_key(tmp_path):
     ("config/profiles/pack_base.yaml", lambda t: t.replace("  min_nuclei: 1\n", ""), "qc.min_nuclei must be set"),
     ("config/profiles/basic.yaml", lambda t: t + "  instances:\n  - {name: foci2, role: foci}\n",
      "expected_from_germ_cell: false"),
-    ("config/profiles/basic.yaml", lambda t: t.replace("extends: pack_base.yaml", "extends: generic.yaml"),
+    # config.yaml by its bare name (generic.yaml no longer reaches it: it extends
+    # spotmax_8666f07.yaml)
+    ("config/profiles/basic.yaml",
+     lambda t: t.replace("extends: pack_base.yaml", "extends: config.yaml"),
      "never config/config.yaml"),
     ("config/profiles/basic.yaml", lambda t: t + "# caf\u00e9\n", "not ASCII"),
     ("README.md", lambda t: t + "\u2014 dash\n", "an en or em dash"),

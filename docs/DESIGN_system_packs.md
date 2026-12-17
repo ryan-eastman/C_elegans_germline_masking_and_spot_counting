@@ -132,6 +132,14 @@ Only then does P0 record and pin the base commit (O1).
 - R2 Inert defaults. Every new key is read with a code default that reproduces today's behaviour. New provenance
   (manifest keys, stage-hash payload keys, done-marker extras, qc flags, table columns) is written only when the
   new feature is active. spot_backend and segment_backend already follow this pattern.
+- Lifted once (2026-12, config hash 84bdda5a5230 -> 421f8fa2a6b5) by the project lead's decision of 2026-12-17
+  (roadmap step 15, the scheduled hash bump; docs/BENCHMARK_PROTOCOL.md, changelog entry 23). R1:
+  config/config.yaml changed its spot settings; the comments of rad51_foci.yaml and live_syp2.yaml were
+  corrected; generic.yaml, generic_2d.yaml and the two bench profiles were re-pointed to the frozen
+  config/profiles/spotmax_8666f07.yaml, the previous default, with their settings unchanged. R2: the default
+  run now takes the spotmax options chain and can write spots:cutoff_floor_used. 11.2: the synthetic goldens
+  were regenerated. Fence: the moved pins were rewritten, with the old values kept in
+  tests/golden/default_invariants.json, block rebaseline_0_2_0. Every other rule stands.
 - R3 New code in new modules. These keep their statements: segment_nuclei, nuclei._drop_small, the Cellpose 3D
   call, measure_objects, _merge_z_columns, the three TIFF writers, spots_to_image, nd2_reader.read_stack and
   read_nd2_metadata, and bioio_reader._spacing. Where a branch is unavoidable (cellpose_backend, detect_spots, the
@@ -1978,7 +1986,7 @@ All docs use plain language, Windows and Mac command pairs as in the README, and
    Mitigation: every recipe is a new file; P0 pins every shipped hash and map digest; the scope check refuses the
    edit. Outside packs extend their own frozen pack_base.yaml, so the planned hash bump moves no outside pack hash;
    it moves the C. elegans pack's recipes, which are the frozen files themselves, and user or project files that
-   extend generic.yaml.
+   extend generic.yaml. The one lift of R1 so far (2026-12, the spot default) is recorded in section 2.
 2. Unconditional provenance. A new key in the default stage-hash payload or in _STAGE_TOOLS, a new manifest or
    done-marker key, or a new qc flag on the default path changes every default sub-hash, makes `batch --resume`
    reprocess everything and moves the qc_flags golden column. Mitigation: conditional keys only, pinned by P0

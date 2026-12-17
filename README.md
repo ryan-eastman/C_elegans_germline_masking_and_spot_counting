@@ -251,7 +251,10 @@ spots:
       expected_from_germ_cell: true   # 6 per oocyte, 5 per spermatocyte, reported next to the mean
 ```
 
-Detection parameters default to the `spots` block and can be overridden per instance.
+Detection parameters default to the `spots` block and can be overridden per instance. From config hash
+421f8fa2a6b5 that block sets `effect_size_min` 0.0, `spot_radius_z_um` 0.6 and the cutoff floor, settings
+adopted on RAD-51 only, and an instance inherits them; an instance that wants the previous values sets
+them itself (`docs/BACKENDS.md`).
 
 ### Choosing what to measure (profiles)
 
@@ -260,12 +263,13 @@ Instead of `--config config/config.yaml` you can name a profile with `--profile`
 | Profile | What it runs |
 |---|---|
 | `rad51_foci` | nuclei, germline, gonad axis, RAD-51 foci (no PGL-1 or colocalization) |
+| `spotmax_8666f07` | the previous default (config hash 84bdda5a5230, up to commit 68768d2) with every setting as it was: effect-size filter 3.0, z radius equal to the xy radius, no cutoff floor; the recipe the RAD-51 benchmark scored as "SpotMAX deployed" (see "Before you trust the numbers") |
 | `segmentation_only` | nuclei, germline and gonad axis only, no spots or colocalization (for Imaris surfaces) |
 | `n2_sc` | adds the SC tracer for fragmentation (see `docs/SC_TRACING.md`) |
 | `ccw77_partition` | the SYP-3 / PGL-1 partition analysis: lamin envelopes, hand-traced staging, the Imaris-calibrated granule recipe, on top of `config/config_ccw77.yaml` |
 | `generic` | samples that are not a worm germline (cultured cells, yeast, sections): nuclei with the stock Cellpose model and puncta per nucleus, every worm stage off (see `docs/GENERIC_PROFILE.md`) |
 | `live_syp2` | live GFP::SYP-2 time-lapse series with no DNA stain: nuclei segmented on the GFP channel (`segmentation.nuclei.channel: central_element`), germline, axis and signal QC per timepoint, the fixed-image stains off; run with `--t all` (see "Time-lapse movies" below and `docs/TIMELAPSE.md`, which also has the training loop for a GFP nucleus model) |
-| `bench_log_tuned`, `bench_spotmax_tuned` | benchmark development profiles, not validated recipes: the experimental `log` spot backend and SpotMAX with the spot parameters chosen on the RAD-51 benchmark's train and val gonads (`docs/BENCHMARK.md`, "Tuning on train and val"); everything else as `config/config.yaml` |
+| `bench_log_tuned`, `bench_spotmax_tuned` | benchmark development profiles, not validated recipes: the experimental `log` spot backend and SpotMAX with the spot parameters chosen on the RAD-51 benchmark's train and val gonads (`docs/BENCHMARK.md`, "Tuning on train and val"); everything else as `spotmax_8666f07` |
 
 Windows:
 ```
@@ -523,11 +527,67 @@ result can always be traced back to how it was made.
 
 ### Before you trust the numbers
 
-The spot counts have been checked against Imaris counts for N2 worms, with and without heat shock,
-and they agree to about one spot per nucleus across 4 to 21 foci per nucleus. They have not been
-checked for other genotypes. Before reporting absolute counts on a mutant, count a few gonads in
-Imaris and compare; the detection settings were tuned on N2 and may need re-tuning. The details and
-the caveats are in `docs/SPOTMAX_VALIDATION.md`.
+The default spot counter (`config/config.yaml`, config hash 421f8fa2a6b5) uses settings adopted in December
+2026: no effect-size filter (`spots.effect_size_min` 0.0), a z radius of 0.6 um (`spots.spot_radius_z_um`)
+and a floor under the automatic cutoff for hazy pictures (`spots.cutoff_floor_contrast` 1.0,
+`spots.cutoff_fallback_contrast` 3.0; an image where the floor acted carries the flag
+`spots:cutoff_floor_used`). Read its counts with these facts in mind (`docs/BENCHMARK_PROTOCOL.md`,
+changelog entry 23):
+
+- The effect size and the z radius did not pass the selection rule that the project's own tuning had
+  frozen in advance: its verdict for SpotMAX was no change. The project lead adopted them by judgment of
+  the pictures, after a second look at the benchmark's two validation gonads. Both values lie outside the
+  search that the benchmark protocol registered for re-tuning SpotMAX, and `docs/SPOTMAX_VALIDATION.md`
+  found the old effect-size minimum of 3 a knife-edge, with lower values over-counting on its gonads. No
+  public evidence supports the new pair.
+- The floor was designed after floods were seen on lab images, a kind of failure already known from a
+  public row of the benchmark's test results (protocol section 3 and changelog entry 21).
+- There is no test result for the new default, and none can be computed on the benchmark's four test
+  gonads: the protocol allows each method family two scorings there, and SpotMAX has used both. Any
+  agreement on the benchmark's training or validation gonads, or on the images the settings were chosen
+  on, is in-sample and not an accuracy estimate.
+- Known weak spots in the lab's own checks: over-counting in crowded nuclei (heat-shocked males),
+  under-counting on the pictures of one imaging session, and haze that leaves the automatic cutoff
+  normal, which the floor does not catch.
+- `docs/SPOTMAX_VALIDATION.md` and the benchmark's test results describe the previous default (config
+  hash 84bdda5a5230), and that test is not independent of it either: its June calibration and its
+  heat-shock check used the four gonads that later became test gonads. No public comparison with Imaris
+  or hand counts exists for a strain other than N2, for either recipe. Before reporting absolute counts,
+  count a few gonads in Imaris and compare.
+
+The previous default: `--profile spotmax_8666f07` runs it in place of `config/config.yaml`, with the same
+settings and the same per-stage hashes. On the benchmark's eight training and validation gonads, the
+previous default's settings, run on the CPU with today's spot code and the nuclei of the engine's
+reference outputs of commit bc62476, gave the same spot tables, nucleus tables and label images as those
+outputs (`docs/BENCHMARK.md`, "The previous default"); `--profile spotmax_8666f07` itself was not run on
+real images. In the benchmark documents (`docs/BENCHMARK_PROTOCOL.md`, `docs/FINAL_SCORING.md`,
+`docs/BENCHMARK.md`) "SpotMAX deployed" keeps meaning this recipe (the 8666f07 recipe, config hash
+84bdda5a5230), and so does any earlier registered test that names "SpotMAX deployed". For
+`rad51_foci` or `n2_sc` with the previous counter, save the matching overlay as a .yaml file (anywhere;
+the bare name `spotmax_8666f07.yaml` is found in the checkout's `config/profiles/`) and pass it with
+`--config`:
+
+`rad51_foci` with the previous counter:
+```
+extends: spotmax_8666f07.yaml
+coloc:
+  enabled: false
+```
+
+`n2_sc` with the previous counter:
+```
+extends: spotmax_8666f07.yaml
+sc:
+  trace:
+    enabled: true
+  min_fragment_length_um: 0.5
+coloc:
+  enabled: false
+```
+
+Default-config results made before the switch carry `config_hash` 84bdda5a5230 in their tables and
+manifests. Tell runs from before and after the switch apart by `config_hash` and `git_sha`, not by the
+version string (`pipeline_version`): runs on both sides of the switch can carry the same one.
 
 The `in_germline` decision uses SYP signal and spatial connectivity, never the spot count; on 14
 validation gonads the nuclei it kept held about 97 percent of the RAD-51 spots. It can admit sperm
@@ -1248,7 +1308,8 @@ image),
 `analysis/coloc/README.md` (the SYP-3 / PGL-1 analysis layer).
 
 Configuration: `config/config.yaml` holds every tunable value with a comment saying why it is set
-the way it is; the `spots` block holds the cross-validated detection parameters. Channel maps are in
+the way it is; the `spots` block holds the default detection parameters (the cross-validated ones of
+`docs/SPOTMAX_VALIDATION.md` are `--profile spotmax_8666f07`). Channel maps are in
 `config/channel_maps/`, profiles in `config/profiles/`. Lengths and volumes are always in microns;
 the voxel size is read from each file and threaded through every 3D operation. The config text is
 hashed into every output, so the shipped config files are not edited casually: new switches are

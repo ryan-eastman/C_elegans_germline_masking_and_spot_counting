@@ -6,11 +6,18 @@ Two layers:
    test_end_to_end (the 3-channel DAPI/SYP/RAD-51 one and the 4-channel one with a PGL-1 channel, which
    exercises the granule and coloc stages) with the classical segmenter and compares every output table
    cell-for-cell with the checked-in references under tests/golden/synthetic/ and
-   tests/golden/synthetic_4ch/. A ``config_hash.txt`` sentinel next to each reference pins the config
-   text: an edit to config/config.yaml or the channel map fails the test even if no number moved.
-   Regenerate the references ONLY for a deliberately number-changing step, with
-   ``GERMQUANT_UPDATE_GOLDEN=1 pytest tests/test_golden.py`` run from the code that is to be certified
-   (for the migration: a worktree of the frozen commit, see scripts/make_goldens.py).
+   tests/golden/synthetic_4ch/ (config/config.yaml, the default). The cases
+   synthetic_spotmax_8666f07 and synthetic_4ch_spotmax_8666f07 run the same two gonads with
+   config/profiles/spotmax_8666f07.yaml (the default up to commit 68768d2, config hash
+   84bdda5a5230); their references are the tables of tests/golden/synthetic/ and synthetic_4ch/ at
+   commit 68768d2, copied byte for byte, so they show on synthetic data that the frozen profile
+   gives the previous default's numbers. A ``config_hash.txt`` sentinel next to each reference pins
+   the config text: an edit to the case's config or the channel map fails the test even if no
+   number moved. Regenerate the references ONLY for a deliberately number-changing step, with
+   ``GERMQUANT_UPDATE_GOLDEN=1 pytest tests/test_golden.py -k "not spotmax_8666f07"`` run from the
+   code that is to be certified (for the migration: a worktree of the frozen commit, see
+   scripts/make_goldens.py). Never regenerate the two spotmax_8666f07 cases: their tables are the
+   record of the previous default.
 
 2. ``test_real_golden`` (opt-in): set ``GERMQUANT_GOLDEN=<golden tree>`` and ``GERMQUANT_CANDIDATE=<run
    tree>`` (both produced by ``germquant run`` / scripts/make_goldens.py); the test runs
@@ -35,16 +42,23 @@ ROOT = Path(__file__).resolve().parents[1]
 GOLD_ROOT = Path(__file__).parent / "golden"
 TABLES = ("nuclei", "spots", "granules", "coloc", "image_summary")
 VOLATILE = ["git_sha", "run_timestamp", "pipeline_version", "file_path", "config_hash"]
+DEFAULT_CONFIG = "config/config.yaml"
+PREVIOUS_DEFAULT = "config/profiles/spotmax_8666f07.yaml"     # the default up to 68768d2, frozen
 CASES = {
-    # name: (fixture name, image id, config tweaks)
-    "synthetic": ("patched_reader", "20251105_n2_nohs_HERM_001.nd2", {}),
-    "synthetic_4ch": ("patched_reader_4ch", "20251105_n2_nohs_HERM_001.nd2", {"coloc.n_random": 20}),
+    # name: (fixture name, image id, config tweaks, config file relative to the checkout)
+    "synthetic": ("patched_reader", "20251105_n2_nohs_HERM_001.nd2", {}, DEFAULT_CONFIG),
+    "synthetic_4ch": ("patched_reader_4ch", "20251105_n2_nohs_HERM_001.nd2", {"coloc.n_random": 20},
+                      DEFAULT_CONFIG),
+    "synthetic_spotmax_8666f07": ("patched_reader", "20251105_n2_nohs_HERM_001.nd2", {},
+                                  PREVIOUS_DEFAULT),
+    "synthetic_4ch_spotmax_8666f07": ("patched_reader_4ch", "20251105_n2_nohs_HERM_001.nd2",
+                                      {"coloc.n_random": 20}, PREVIOUS_DEFAULT),
 }
 
 
 def _run_case(tmp_path, name):
-    _, nd2, tweaks = CASES[name]
-    cfg = load_config(ROOT / "config" / "config.yaml")
+    _, nd2, tweaks, config = CASES[name]
+    cfg = load_config(ROOT / config)
     cfg._data["segmentation"]["nuclei"]["method"] = "classical"
     for k, v in tweaks.items():
         cfg.set(k, v)
@@ -101,8 +115,8 @@ def test_synthetic_golden(tmp_path, request, name):
         pytest.skip(f"{name} golden regenerated")
     assert gold.exists(), f"no {name} golden checked in; run with GERMQUANT_UPDATE_GOLDEN=1 once"
     sentinel = (gold / "config_hash.txt").read_text(encoding="utf-8").strip()
-    assert cfg.hash == sentinel, ("config/config.yaml or its channel map changed: the config_hash of "
-                                  "existing runs would no longer reproduce (roadmap rule)")
+    assert cfg.hash == sentinel, (f"{CASES[name][3]} or its channel map changed: the config_hash "
+                                  f"of existing runs would no longer reproduce (roadmap rule)")
     for t, f in files.items():
         got, ref = _read(f), pd.read_csv(gold / f"{t}.csv", low_memory=False, float_precision="round_trip")
         got, ref = _canonical(got, t), _canonical(ref, t)

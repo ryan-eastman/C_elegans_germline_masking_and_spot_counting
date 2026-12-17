@@ -1,5 +1,6 @@
 # Profile: live GFP::SYP-2 time-lapse series (docs/TIMELAPSE.md, docs/DESIGN_timelapse.md). Overlays
-# config/config.yaml, which stays frozen; this profile is a new recipe with its own config_hash.
+# config/config.yaml; this profile is a recipe with its own config_hash (spots are off here, so the spot
+# settings of config.yaml do not apply).
 #
 #   germquant run SERIES.nd2 --profile live_syp2 --out results/SERIES --t all
 #

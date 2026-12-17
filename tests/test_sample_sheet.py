@@ -74,7 +74,7 @@ def _patch_reader(mp) -> None:
 
 def _golden_cfg():
     """config.yaml with the classical segmenter, set as tests/test_golden.py sets it (its config_hash, the synthetic
-    golden's 84bdda5a5230: the sheet is not hashed)."""
+    golden's 421f8fa2a6b5: the sheet is not hashed)."""
     cfg = load_config(ROOT / "config" / "config.yaml")
     cfg._data["segmentation"]["nuclei"]["method"] = "classical"
     return cfg

@@ -2,10 +2,11 @@
 
 `config/profiles/generic.yaml` runs the pipeline on any 3D stack that has a nuclear stain and,
 optionally, a puncta channel: cultured cells, yeast, tissue sections, organoids. It overlays
-`config/config.yaml` with the channel map `config/channel_maps/generic_nuclei_puncta.yaml` and
-switches the C. elegans stages off. The worm path is untouched: `config/config.yaml`, the worm
-channel maps and the config hash of every run made with them are exactly what they were; the
-generic profile is a new recipe with its own `config_hash`.
+`config/profiles/spotmax_8666f07.yaml` (the worm default up to config hash 84bdda5a5230, frozen; until
+config hash 421f8fa2a6b5 it overlaid `config/config.yaml`, which had the same settings) with the
+channel map `config/channel_maps/generic_nuclei_puncta.yaml` and switches the C. elegans stages off.
+The generic profile is a recipe with its own `config_hash`; the worm configs and channel maps do not
+depend on it.
 
 Windows:
 ```
@@ -97,7 +98,8 @@ follows under the generic profile (the comments in `schema.py` say the same):
 
 A study profile is a small YAML overlay. In `config/profiles/` it is selectable with
 `--profile <name>`; anywhere else, pass it with `--config`. Chained `extends` is supported, so the
-overlay sits on top of `generic.yaml`, which sits on top of `config.yaml`:
+overlay sits on top of `generic.yaml`, which sits on top of `spotmax_8666f07.yaml`, the worm default up
+to config hash 84bdda5a5230 (frozen):
 
 ```yaml
 # config/profiles/hela_gh2ax.yaml (a bare name is found next to this file; from outside the
@@ -115,11 +117,14 @@ metadata:
   filename_regex: '(?P<date>\d{8})_(?P<genotype>[A-Za-z0-9]+)_(?P<treatment>[a-z0-9]+)_(?P<replicate>\d+)$'
 ```
 
-Settings that were calibrated on the worm and are inherited unchanged: `spots.spot_radius_um`,
+Settings that were calibrated on the worm and are inherited from spotmax_8666f07.yaml: `spots.spot_radius_um`,
 `spots.effect_size_min`, `spots.thresholding_method` (`threshold_triangle`), the z-column merge
 (`spots.merge_z_columns`, `z_merge_gap_um`, sized for a confocal axial PSF of about 0.8 um) and
 `segmentation.nuclei.min_volume_um3`. They are starting points, not validated values, for any
 other sample; `docs/SPOTMAX_VALIDATION.md` describes how the worm values were cross-validated.
+generic.yaml does not follow the current worm default (`effect_size_min` 0, `spot_radius_z_um` 0.6, the
+cutoff floor), which was adopted on worm RAD-51 images only, by judgment and without a test result; a
+study that wants it sets those keys itself.
 
 To count puncta in the third channel as well, declare a second spot instance on the `granule`
 role; it gets its own table and nucleus column:

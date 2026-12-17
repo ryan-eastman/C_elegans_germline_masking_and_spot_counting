@@ -138,7 +138,8 @@ Tranche C, calibration and HPC, about 3.5 days plus Ryan's tracing and Alpine ac
     Until then image_summary carries sc:uncalibrated.
 14. Container pins from the validated desktop venv, apptainer.def with the sc extra, model path
     override, Alpine profile; golden diff on an A100 against the tolerance from step 0.
-15. Optional hash-bump release (config.yaml text change), only when scheduled.
+15. Optional hash-bump release (config.yaml text change), only when scheduled. (Spot default switched in
+    2026-12, config hash 421f8fa2a6b5; the sc rename, the utf-8 codec and dead keys are left for a later bump.)
 
 ## What stays out
 

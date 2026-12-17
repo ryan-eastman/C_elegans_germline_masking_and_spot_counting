@@ -6,7 +6,8 @@
 
 **Scope:** confocal Nikon `.nd2` Z-stacks → headless, reproducible per-image (or batch) run → tidy
 CSV/Parquet (one row per nucleus / per spot) + QC montage. Headline readout: **RAD-51 foci per
-nucleus**, cross-validated against the lab's Imaris counts.
+nucleus**, compared with the lab's Imaris counts for the settings up to config hash 84bdda5a5230
+(docs/SPOTMAX_VALIDATION.md).
 
 **This dataset (confirmed from the files):** 3-channel uint16 stacks, Z ≈ 67–91, 2600×2600, voxel
 **0.108 × 0.108 × 0.20 µm** (z anisotropic ≈ 1.85× xy). Channels named by laser line → `405` =
@@ -38,7 +39,7 @@ silently corrupts every length/volume — so it is threaded through every 3D op,
 | 2 | Measure nuclei | `regionprops` (volume, centroid, per-channel intensity), spacing-aware. |
 | 3 | Germline isolation | drop nuclei segmented OUTSIDE the gonad (gut, debris) via **SYP intensity + spatial connectivity** (`syp_seeded_cc`) — never the spot count, so spot recall stays an independent check. Adds `in_germline`; excluded nuclei kept (flagged) for a complete record. |
 | 4 | Axis linearization | principal-curve centerline through germline nucleus centroids → per-nucleus distal→proximal position (`axis_position_norm/um`). |
-| 5 | Spot counting | **SpotMAX** (`germquant.spots`): preprocess → semantic segmentation (`threshold_triangle`) → peak detection → 160 per-spot features incl. spot-vs-background **effect size** → effect-size filter + **z-axis spot-split merge**. Cross-validated config (§ SPOTMAX_VALIDATION). |
+| 5 | Spot counting | **SpotMAX** (`germquant.spots`): preprocess → semantic segmentation (`threshold_triangle`) → peak detection → 160 per-spot features incl. spot-vs-background **effect size** → effect-size filter + **z-axis spot-split merge**. Default settings in config/config.yaml; the cross-validated ones are `--profile spotmax_8666f07` (§ SPOTMAX_VALIDATION). |
 | 6 | Tidy output | long CSV + Parquet, one row per nucleus / per spot / per image; every row carries voxel size + git SHA + config hash. |
 | 7 | QC / render | overlay montage (nucleus outlines + spots) + QC flags (0 objects, missing channel). |
 
@@ -53,8 +54,11 @@ silently corrupts every length/volume — so it is threaded through every 3D op,
 - **Spot counting (SpotMAX):** a generalist 3D spot detector that takes **external** nucleus masks
   and over-proposes candidates, then filters by per-spot effect size (spot vs local background) —
   far more sensitive than the old `blob_log`. The detection threshold and effect-size cut are
-  **cross-validated against Imaris coloc counts across 6 gonads** (the otsu default is unstable
-  per-image; `threshold_triangle` + `effect_size_min=3` is robust). Details + caveats:
+  **cross-validated against Imaris coloc counts across 6 gonads** for the default up to config hash
+  84bdda5a5230 (the otsu default is unstable per-image; `threshold_triangle` + `effect_size_min=3`,
+  now `--profile spotmax_8666f07`). The current default sets `effect_size_min` 0, `spot_radius_z_um`
+  0.6 and a cutoff floor and has no test result (docs/BENCHMARK_PROTOCOL.md, changelog entry 23).
+  Details + caveats:
   [SPOTMAX_VALIDATION.md](SPOTMAX_VALIDATION.md).
 - **Ground truth (Imaris):** the lab fills each nucleus Surface with a random mask value, takes each
   spot's max in that channel, and groups spots by value → spots-per-nucleus. Readers in

@@ -33,15 +33,19 @@ from germquant.spots import detect_spots, get_backend
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# the spots stage's call: pipeline.process_image with the spots: section of config/config.yaml
+# the spots stage's call: pipeline.process_image with the spots: section of
+# config/profiles/spotmax_8666f07.yaml (the default up to config hash 84bdda5a5230: the plain chain,
+# no optional key; config/config.yaml now adds the z radius and the cutoff floor, which
+# tests/test_pack_knobs.py checks)
 PIPELINE_SPOT_ARGS = dict(spot_radius_um=0.3, gauss_sigma_um=0.08, thresholding_method="threshold_triangle",
                           effect_size_metric="spot_vs_backgr_effect_size_glass", effect_size_min=3.0,
                           merge_z_columns=True, z_merge_gap_um=0.8, z_merge_valley_frac=0.8,
                           max_spot_candidates=30000)
+PREVIOUS_DEFAULT = ROOT / "config" / "profiles" / "spotmax_8666f07.yaml"
 
 
 def _spots_section(**extra) -> dict:
-    return {**load_config(ROOT / "config" / "config.yaml").get("spots"), **extra}
+    return {**load_config(PREVIOUS_DEFAULT).get("spots"), **extra}
 
 
 def _two_nuclei(nz: int = 4):
@@ -173,11 +177,12 @@ def _check_spotmax_calls(fake, img, labels, *, radii, gauss, features_spacing, p
     return pre
 
 
-# ---- the default call ------------------------------------------------------------------------------------
+# ---- the plain call (spotmax_8666f07.yaml: no optional key) -------------------------------------
 
 def test_default_spotmax_call_unchanged(fake_spotmax, merge_spy):
     """Without planar (and with planar=False) detect_spots, through the spotmax backend, makes exactly today's
-    SpotMAX calls and today's z-split merge call, and its tables carry no stage flag."""
+    SpotMAX calls and today's z-split merge call for the plain spots: section
+    (spotmax_8666f07.yaml), and its tables carry no stage flag."""
     img, labels = _two_nuclei()
     sp = (0.4, 0.2, 0.25)
     spa = np.array([0.4, 0.2, 0.25])

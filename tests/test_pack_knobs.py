@@ -291,10 +291,15 @@ def _kw_equal(got: dict, want: dict) -> None:
         assert _same(got[k], v), f"keyword {k}: {got[k]!r} != {v!r}"
 
 
+# the pipeline's plain spot call for config/profiles/spotmax_8666f07.yaml (the default up to config
+# hash 84bdda5a5230, which sets none of the optional keys); config/config.yaml differs in
+# effect_size_min (0.0) and adds three optional keys
+# (test_the_default_section_forwards_its_three_optional_keys)
 PIPELINE_SPOT_ARGS = dict(spot_radius_um=0.3, gauss_sigma_um=0.08, thresholding_method="threshold_triangle",
                           effect_size_metric="spot_vs_backgr_effect_size_glass", effect_size_min=3.0,
                           merge_z_columns=True, z_merge_gap_um=0.8, z_merge_valley_frac=0.8,
                           max_spot_candidates=30000)
+PREVIOUS_DEFAULT = ROOT / "config" / "profiles" / "spotmax_8666f07.yaml"
 
 
 def _segmentation_kw(labels, radii) -> dict:
@@ -312,7 +317,8 @@ def _detection_kw(fake, labels, radii) -> dict:
 
 def test_without_the_optional_keys_the_backend_section_is_todays(monkeypatch):
     """SPOTMAX_DEFAULTS is not extended, and the spotmax backend hands detect_spots_spotmax exactly the
-    resolved SPOTMAX_KEYS for the default config's spots: section (the pipeline's call)."""
+    resolved SPOTMAX_KEYS for the spots: section of spotmax_8666f07.yaml, which sets no optional
+    key (the pipeline's call)."""
     assert set(SPOTMAX_DEFAULTS) == set(SPOTMAX_KEYS)
     assert not set(SPOTMAX_OPTIONAL_KEYS) & set(SPOTMAX_DEFAULTS)
     assert SPOTMAX_OPTIONAL_KEYS == ("spot_radius_z_um", "remove_hot_pixels", "sharpen", "cutoff_floor_contrast",
@@ -325,7 +331,7 @@ def test_without_the_optional_keys_the_backend_section_is_todays(monkeypatch):
 
     monkeypatch.setattr(SD, "detect_spots_spotmax", spy)
     img, labels = _two_nuclei()
-    section = load_config(ROOT / "config" / "config.yaml").get("spots")
+    section = load_config(PREVIOUS_DEFAULT).get("spots")
     detect_spots(img, labels, (0.4, 0.2, 0.2), marker="RAD-51", cfg_section=section, **PIPELINE_SPOT_ARGS)
     assert seen == [{"marker": "RAD-51", **PIPELINE_SPOT_ARGS}]
     # with the optional keys in the raw section they are forwarded, and only they
@@ -336,6 +342,26 @@ def test_without_the_optional_keys_the_backend_section_is_todays(monkeypatch):
     detect_spots(img, labels, (0.4, 0.2, 0.2), marker="RAD-51", cfg_section={**section, "sharpen": None},
                  **PIPELINE_SPOT_ARGS)                                # a null value is no value
     assert seen[-1] == {"marker": "RAD-51", **PIPELINE_SPOT_ARGS}
+
+
+def test_the_default_section_forwards_its_three_optional_keys(monkeypatch):
+    """config/config.yaml (config hash 421f8fa2a6b5): with its spots: section and effect_size_min
+    0.0, the spotmax backend forwards exactly the plain arguments plus its three optional keys (the
+    z radius and the cutoff floor)."""
+    seen = []
+
+    def spy(image, labels, spacing, **kw):
+        seen.append(kw)
+        return SD._empty(labels, kw["marker"])
+
+    monkeypatch.setattr(SD, "detect_spots_spotmax", spy)
+    img, labels = _two_nuclei()
+    section = load_config(ROOT / "config" / "config.yaml").get("spots")
+    args = {**PIPELINE_SPOT_ARGS, "effect_size_min": 0.0}
+    assert section["effect_size_min"] == 0.0
+    detect_spots(img, labels, (0.4, 0.2, 0.2), marker="RAD-51", cfg_section=section, **args)
+    assert seen == [{"marker": "RAD-51", **args, "spot_radius_z_um": 0.6,
+                     "cutoff_floor_contrast": 1.0, "cutoff_fallback_contrast": 3.0}]
 
 
 def test_without_the_optional_keys_the_spotmax_calls_are_todays(fake_spotmax):

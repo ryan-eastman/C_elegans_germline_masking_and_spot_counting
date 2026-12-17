@@ -1,14 +1,15 @@
 """RAD-51 (or other) spot quantification: ``detect_spots`` dispatches to a registered spot detection
-backend (spots/backends.py, docs/BACKENDS.md); the default, ``spotmax``, is the validated SpotMAX chain
+backend (spots/backends.py, docs/BACKENDS.md); the default, ``spotmax``, is the SpotMAX chain
 implemented here as ``detect_spots_spotmax`` (it replaced the v1 blob_log foci detector).
 
-Per nucleus, detect spots in the spot channel *inside the nucleus mask* using SpotMAX's validated
+Per nucleus, detect spots in the spot channel *inside the nucleus mask* using SpotMAX's
 chain: preprocess -> semantic segmentation (where spots can be) -> peak detection -> per-spot
 features incl. effect-size (spot vs background). Returns tidy per-spot and per-nucleus tables.
 
 SpotMAX runs HEADLESS here (no GUI, no interactive prompts). Detection/threshold/effect-size
-parameters live in germquant config (`spots:`) and are calibrated against Imaris counts; the GUI
-is for *viewing*, not counting. Validated chain: scripts/smoke_spotmax.py.
+parameters live in germquant config (`spots:`); the settings up to config hash 84bdda5a5230 were
+calibrated against Imaris counts (docs/SPOTMAX_VALIDATION.md), the current default has no test
+result. The GUI is for *viewing*, not counting. Smoke test of the chain: scripts/smoke_spotmax.py.
 """
 from __future__ import annotations
 
@@ -34,7 +35,8 @@ SPOTMAX_DEFAULTS = dict(
 )
 # optional SpotMAX keys a pack recipe may set (docs/DESIGN_system_packs.md 4.7, docs/BACKENDS.md): the spotmax
 # backend forwards one to detect_spots_spotmax ONLY when the raw spots: section holds it. SPOTMAX_DEFAULTS is
-# not extended, so a default run's backend section and its SpotMAX calls are exactly today's.
+# not extended: a section without these keys makes the plain SpotMAX calls; config/config.yaml sets
+# spot_radius_z_um and the two cutoff floor keys from config hash 421f8fa2a6b5 (spotmax_8666f07.yaml sets none).
 #   spot_radius_z_um   the z radius: radii = (rz, r, r) / spacing instead of r / spacing
 #   remove_hot_pixels  passed to SpotMAX's preprocess_image as do_remove_hot_pixels
 #   sharpen            SpotMAX core's DoG sharpening: detection runs on the sharpened copy of the preprocessed
@@ -76,7 +78,7 @@ def detect_spots(
     planar: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (per_spot_df, per_nucleus_df) from the spot detection backend ``backend``: by default
-    ``spotmax``, the validated SpotMAX chain of ``detect_spots_spotmax`` below, called with exactly
+    ``spotmax``, the SpotMAX chain of ``detect_spots_spotmax`` below, called with exactly
     these arguments (spots/backends.py lists the others; docs/BACKENDS.md documents them).
 
     The keyword arguments are the SpotMAX parameters. ``cfg_section`` is the raw ``spots:`` config

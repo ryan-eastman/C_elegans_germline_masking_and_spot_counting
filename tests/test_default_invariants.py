@@ -2,9 +2,12 @@
 
 docs/DESIGN_system_packs.md, section 2 (rules R1 to R9) and section 11.2. Every pin is read from
 tests/golden/default_invariants.json, made once at the T5 base commit on the lab workstation. A T5 package
-may ADD a pin (a new recipe file arrives with one, gate G3), but an existing pin never changes, and
-scripts/t5_scope_check.py fails a diff that changes or removes one. When a test here fails, today's
-behaviour moved, and the fix belongs in the code, not in the JSON.
+may ADD a pin (a new recipe file arrives with one, gate G3), but an existing pin never changes,
+except the one re-baseline recorded in the block rebaseline_0_2_0 (the spot default switch of
+2026-12, approved once by the project lead; docs/BENCHMARK_PROTOCOL.md, changelog entry 23), and
+scripts/t5_scope_check.py fails a diff that changes or removes one. That block keeps every value
+the re-baseline replaced. When a test here fails, today's behaviour moved, and the fix belongs in
+the code, not in the JSON.
 
 What is pinned:
 
@@ -32,7 +35,13 @@ What is pinned:
   the base's fields;
 * the legacy single-plane behaviour: today's bioio rule, spacing (1, 1, 1) with spacing_ok False even when
   the file carries its xy calibration, and a run that keeps the voxel:UNREADABLE_assumed_isotropic_1um
-  flag and writes volume_um3 equal to the voxel count.
+  flag and writes volume_um3 equal to the voxel count;
+* the previous default (rebaseline_0_2_0): config/profiles/spotmax_8666f07.yaml resolves to the
+  settings of config/config.yaml at commit 68768d2 (the sha256 of the resolved dict), gives its
+  stage hashes, and its three fence runs write the previous runs' stage hashes, qc_flags, file
+  names and TIF arrays; a done marker of the previous default (config hash 84bdda5a5230) is
+  reprocessed once under the profile; and the two overlays in README.md ("Before you trust the
+  numbers") give the previous stage hashes of the rad51_foci and n2_sc profiles.
 
 Platform rule (design 11.2): a pin that may differ between ubuntu, windows and the workstation carries
 "scope": "workstation" in the JSON. It is enforced only when GERMQUANT_WORKSTATION_PINS=1, which
@@ -75,7 +84,12 @@ SYNTHETIC_CHANNELS = {"synthetic": e2e.CHANNELS, "synthetic_4ch": e2e.CHANNELS4}
 SINGLE_PLANE_CHANNELS = ["405", "477", "545"]
 # bioio's (Z, Y, X) physical pixel sizes for a single-plane OME-TIFF: calibrated in xy, and uncalibrated
 SINGLE_PLANE_PPS = ([None, 0.2, 0.2], [None, None, None])
-GOLDEN_CASES = ("synthetic", "synthetic_4ch")          # the synthetic goldens of tests/test_golden.py
+# the synthetic goldens of tests/test_golden.py: the default's two, and the previous default's two
+GOLDEN_CASES = ("synthetic", "synthetic_4ch",
+                "synthetic_spotmax_8666f07", "synthetic_4ch_spotmax_8666f07")
+# the default up to commit 68768d2, frozen
+PREVIOUS_DEFAULT = ROOT / "config" / "profiles" / "spotmax_8666f07.yaml"
+REBASELINE_KEY = "rebaseline_0_2_0"
 # The fence's default runs: case -> (image name, config tweaks). The two synthetic cases are the recipe of
 # tests/test_golden.py's CASES at the T5 base (config/config.yaml, the classical segmenter, these tweaks),
 # copied here so that a later edit of test_golden.py cannot change what the fence runs.
@@ -95,6 +109,8 @@ def _load_pins() -> dict:
 
 
 PINS = _load_pins()
+# what the one re-baseline of the fence replaced (the spot default switch of 2026-12)
+PREVIOUS = PINS.get(REBASELINE_KEY, {}).get("previous", {})
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -159,11 +175,12 @@ def default_stage_hashes(channel_names) -> tuple[dict, dict]:
     return roles, stages.stage_hashes(cfg, roles, fixed_tool_versions(), model_sha="absent")
 
 
-def fence_config(case: str):
-    """The run config of a fence case: config/config.yaml with the classical segmenter and the case's
-    tweaks, built as tests/test_golden.py built it at the base (a later batch --resume loads the same)."""
+def fence_config(case: str, config: Path | None = None):
+    """The run config of a fence case: config/config.yaml (or ``config``) with the classical
+    segmenter and the case's tweaks, built as tests/test_golden.py built it at the base (a later
+    batch --resume loads the same)."""
     _, tweaks = RUN_RECIPES[case]
-    cfg = load_config(ROOT / "config" / "config.yaml")
+    cfg = load_config(config or ROOT / "config" / "config.yaml")
     cfg._data["segmentation"]["nuclei"]["method"] = "classical"
     for key, value in tweaks.items():
         cfg.set(key, value)
@@ -194,17 +211,17 @@ def _patch_reader(mp, case: str, work: Path) -> Path:
     return Path(image)
 
 
-def run_case(case: str, work: Path) -> dict:
+def run_case(case: str, work: Path, config: Path | None = None) -> dict:
     """One fence run, with every tool version reported as "PINNED", so the stage hashes it writes depend on
-    their payload only. Returns the output folder, the image id, the config hash and process_image's
-    result."""
+    their payload only. ``config`` replaces config/config.yaml (the previous default's runs).
+    Returns the output folder, the image id, the config hash and process_image's result."""
     if case not in RUN_RECIPES:
         raise KeyError(f"the fence has no recipe for the case {case!r}; it runs {sorted(RUN_RECIPES)}")
     work.mkdir(parents=True, exist_ok=True)
     with pytest.MonkeyPatch.context() as mp:
         image = _patch_reader(mp, case, work)
         mp.setattr(provenance, "tool_versions", pinned_tool_versions)
-        cfg = fence_config(case)
+        cfg = fence_config(case, config)
         res = pipeline.process_image(image, cfg, work / "results", prov=None)
     return {"out": Path(res["out_dir"]), "image_id": res["image_id"], "config_hash": cfg.hash, "res": res}
 
@@ -320,10 +337,19 @@ def test_pins_file_records_the_t5_base():
     assert PINS["format"] == 1
     assert len(PINS["base_commit"]) == 40
     # literal anchors (P0 acceptance): config.yaml's hash and the two synthetic golden sentinels (a later
-    # golden may add its own sentinel next to them)
-    assert PINS["config_hashes"]["config/config.yaml"] == "84bdda5a5230"
-    assert PINS["golden_sentinels"]["synthetic"] == "84bdda5a5230"
-    assert PINS["golden_sentinels"]["synthetic_4ch"] == "37d49f43ac38"
+    # golden may add its own sentinel next to them). The values of the spot default switch, and the
+    # ones it replaced, kept in rebaseline_0_2_0
+    assert PINS["config_hashes"]["config/config.yaml"] == "421f8fa2a6b5"
+    assert PINS["golden_sentinels"]["synthetic"] == "421f8fa2a6b5"
+    assert PINS["golden_sentinels"]["synthetic_4ch"] == "a0b6974fc782"
+    assert PINS["config_hashes"]["config/profiles/spotmax_8666f07.yaml"] == "973ea460c133"
+    assert PINS["golden_sentinels"]["synthetic_spotmax_8666f07"] == "973ea460c133"
+    assert PINS["golden_sentinels"]["synthetic_4ch_spotmax_8666f07"] == "ea94fbe961fe"
+    previous = PINS[REBASELINE_KEY]["previous"]
+    assert previous["config_hashes"]["config/config.yaml"] == "84bdda5a5230"
+    assert previous["golden_sentinels"]["synthetic"] == "84bdda5a5230"
+    assert previous["golden_sentinels"]["synthetic_4ch"] == "37d49f43ac38"
+    assert previous["default_spots_stage_hash"] == "01d0e1deff0e"
     for name, sentinel in PINS["golden_sentinels"].items():
         text = (ROOT / "tests" / "golden" / name / "config_hash.txt").read_text(encoding="utf-8").strip()
         assert text == sentinel, f"tests/golden/{name}/config_hash.txt reads {text}, pinned {sentinel}"
@@ -548,6 +574,148 @@ def test_resume_accepts_a_marker_written_by_the_base(tmp_path):
     assert batch.is_done(tmp_path, run["image_id"], cfg, segment_hash=hashes["segment"]) == (True, "done")
 
 
+# --------------------------------------------------------------------------------------------------
+# The previous default (rebaseline_0_2_0): config/profiles/spotmax_8666f07.yaml and the way
+# back
+# --------------------------------------------------------------------------------------------------
+
+# README.md, "Before you trust the numbers": the line before each overlay's code block
+README_OVERLAYS = {"rad51_foci": "`rad51_foci` with the previous counter:",
+                   "n2_sc": "`n2_sc` with the previous counter:"}
+
+
+def readme_overlay(profile: str) -> str:
+    """The overlay README.md gives for ``profile`` with the previous counter: the code block after
+    its line."""
+    lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    start = lines.index(README_OVERLAYS[profile])
+    begin = lines.index("```", start + 1)
+    end = lines.index("```", begin + 1)
+    return "\n".join(lines[begin + 1:end]) + "\n"
+
+
+def _previous_default_hashes(case: str) -> dict:
+    """The previous default's stage hashes for a synthetic gonad: only the spots stage moved in the
+    switch."""
+    hashes = PINS["default_stage_hashes"][case]["hashes"]
+    return {**hashes, "spots": PREVIOUS["default_spots_stage_hash"]}
+
+
+def test_previous_default_profile_has_the_previous_settings():
+    """spotmax_8666f07.yaml resolves to exactly the dict of config/config.yaml at commit 68768d2,
+    key order included (sha256 of its json.dumps, recorded in rebaseline_0_2_0 before config.yaml
+    changed)."""
+    resolved = json.dumps(load_config(PREVIOUS_DEFAULT).as_dict())
+    got = hashlib.sha256(resolved.encode("utf-8")).hexdigest()
+    assert got == PREVIOUS["config_dict_sha256"], (
+        "config/profiles/spotmax_8666f07.yaml no longer resolves to the settings of the previous "
+        "default (config.yaml at 68768d2)")
+
+
+@pytest.mark.parametrize("case", sorted(PINS.get("default_stage_hashes", {})))
+def test_previous_default_profile_keeps_the_previous_stage_hashes(case):
+    pin = PINS["default_stage_hashes"][case]
+    cfg = load_config(PREVIOUS_DEFAULT)
+    roles, _ = cfg.channel_map.resolve(list(pin["channel_names"]))
+    assert roles == pin["roles"]
+    got = stages.stage_hashes(cfg, roles, fixed_tool_versions(), model_sha="absent")
+    msg = _moved(got, _previous_default_hashes(case))
+    assert msg is None, f"{case}: spotmax_8666f07.yaml against the previous default: {msg}"
+    assert got["spots"] != pin["hashes"]["spots"], \
+        "the current default's spots stage hash equals the previous one"
+
+
+def test_resume_recounts_a_previous_default_run_once_under_the_profile(tmp_path):
+    """A results folder of the previous default (config hash 84bdda5a5230) resumed with --profile
+    spotmax_8666f07 is reprocessed once, Cellpose included: the config hash is taken over the
+    file's text, and the profile's text is not config.yaml's (its header and docs/HPC_ALPINE.md say
+    so). A marker the profile wrote itself is done. The new default reprocesses the old marker
+    too."""
+    run, prev = PINS["runs"]["synthetic"], PREVIOUS["runs"]["synthetic"]
+    hashes = _previous_default_hashes("synthetic")
+    old_hash = PREVIOUS["config_hashes"]["config/config.yaml"]
+    assert prev["config_hash"] == old_hash
+    profile, default = load_config(PREVIOUS_DEFAULT), load_config(ROOT / "config" / "config.yaml")
+    cases = ((old_hash, profile, (False, f"config_hash {old_hash} != {profile.hash}")),
+             (old_hash, default, (False, f"config_hash {old_hash} != {default.hash}")),
+             (profile.hash, profile, (True, "done")))
+    for written, cfg, want in cases:
+        marker = {"image_id": run["image_id"], "config_hash": written,
+                  "enabled_stages": run["enabled_stages"], "stage_hashes": hashes, "xy_stride": 1,
+                  "z_range": None, "failed_stages": [], "finished": "2026-12-01T00:00:00+00:00"}
+        done = tmp_path / f"{run['image_id']}__done.json"
+        done.write_text(json.dumps(marker), encoding="utf-8")
+        got = batch.is_done(tmp_path, run["image_id"], cfg, segment_hash=hashes["segment"])
+        assert got == want
+
+
+@pytest.mark.parametrize("profile", sorted(README_OVERLAYS))
+def test_readme_overlay_gives_the_previous_stage_hashes(profile, tmp_path):
+    """The way back for rad51_foci and n2_sc: the README's overlay, saved outside the checkout and
+    found by the bare name spotmax_8666f07.yaml (the new-form, portable route), gives the stage
+    hashes the shipped profile had before the switch, on both synthetic gonads. The shipped profile
+    itself moved in the spots stage only."""
+    text = readme_overlay(profile)
+    assert text.startswith("extends: spotmax_8666f07.yaml\n"), text
+    path = tmp_path / f"{profile}_previous_counter.yaml"
+    path.write_text(text, encoding="utf-8")
+    cfg = load_config(path)
+    shipped = load_config(ROOT / "config" / "profiles" / f"{profile}.yaml")
+    assert cfg.anchors.get("portable") is True, "the overlay did not resolve by the bare-name route"
+    fixed = fixed_tool_versions()
+    for case, names in SYNTHETIC_CHANNELS.items():
+        want = PREVIOUS["profile_stage_hashes"][profile][case]
+        roles, _ = cfg.channel_map.resolve(list(names))
+        msg = _moved(stages.stage_hashes(cfg, roles, fixed, model_sha="absent"), want)
+        assert msg is None, f"{profile} overlay of README.md, {case} gonad: {msg}"
+        roles, _ = shipped.channel_map.resolve(list(names))
+        got = stages.stage_hashes(shipped, roles, fixed, model_sha="absent")
+        moved = sorted(s for s in want if got[s] != want[s])
+        assert moved == ["spots"], f"{profile}, {case}: the shipped profile moved in {moved}"
+
+
+PREVIOUS_RUN_CASES = sorted(PREVIOUS.get("runs", {}))
+
+
+@pytest.fixture(scope="module")
+def previous_default_runs(tmp_path_factory):
+    runs = {}
+    for case in PREVIOUS_RUN_CASES:
+        work = tmp_path_factory.mktemp(f"previous_{case}")
+        run = run_case(case, work, config=PREVIOUS_DEFAULT)
+        runs[case] = {**run, "summary": run_summary(run["out"], run["image_id"])}
+    return runs
+
+
+@pytest.mark.parametrize("case", PREVIOUS_RUN_CASES)
+def test_previous_default_runs_reproduce_the_previous_runs(case, previous_default_runs):
+    """The three fence runs made with spotmax_8666f07.yaml write what the previous default's runs
+    wrote: the same stage hashes, qc_flags, file names and TIF arrays (below). Only the config hash
+    differs."""
+    run, prev = previous_default_runs[case], PREVIOUS["runs"][case]
+    got = run["summary"]
+    golden = f"{case}_spotmax_8666f07"
+    if golden in PINS["golden_sentinels"]:
+        assert run["config_hash"] == PINS["golden_sentinels"][golden]
+    assert run["config_hash"] != prev["config_hash"]
+    msg = _moved(got["run_stage_hashes"], prev["run_stage_hashes"])
+    assert msg is None, f"{case} run with spotmax_8666f07.yaml against the previous run: {msg}"
+    assert got["qc_flags"] == prev["qc_flags"], f"{case}: qc_flags {got['qc_flags']!r}"
+    assert got["files"] == prev["files"], f"{case}: output files {got['files']}"
+    assert sorted(got["tif_arrays"]) == sorted(prev["tif_arrays"])
+
+
+PREVIOUS_TIF_PINS = [(case, name) for case in PREVIOUS_RUN_CASES
+                     for name in sorted(PREVIOUS["runs"][case].get("tif_arrays", {}))]
+
+
+@pytest.mark.parametrize("case, name", PREVIOUS_TIF_PINS)
+def test_previous_default_tif_array(case, name, previous_default_runs):
+    _assert_digest(f"{case} {name} (spotmax_8666f07)",
+                   previous_default_runs[case]["summary"]["tif_arrays"].get(name),
+                   PREVIOUS["runs"][case]["tif_arrays"][name])
+
+
 # ---------------------------------------------------------------------------------------------------
 # The legacy single-plane behaviour
 # ---------------------------------------------------------------------------------------------------
@@ -595,9 +763,10 @@ def test_single_plane_run_keeps_the_legacy_flag_and_volumes(fence_runs):
 
 ABOUT = ("The tranche 5 fence (docs/DESIGN_system_packs.md 11.2), read by tests/test_default_invariants.py. "
          "Made once at base_commit on the lab workstation. Pins may be added for new files; existing pins "
-         "never change (scripts/t5_scope_check.py fails a diff that changes or removes one). scope "
-         "'workstation' marks a pin that is enforced only on the workstation (GERMQUANT_WORKSTATION_PINS=1, "
-         "set by scripts/t5_gate.py).")
+         "never change, except the one re-baseline recorded in rebaseline_0_2_0, which keeps the "
+         "values it replaced (scripts/t5_scope_check.py fails a diff that changes or removes one). "
+         "scope 'workstation' marks a pin that is enforced only on the workstation "
+         "(GERMQUANT_WORKSTATION_PINS=1, set by scripts/t5_gate.py).")
 
 
 def _environment() -> dict:
@@ -633,6 +802,8 @@ def current_pins(work: Path, base_commit: str) -> dict:
     pins["single_plane"] = {"flag": "voxel:UNREADABLE_assumed_isotropic_1um",
                             "physical_pixel_sizes": [list(p) for p in SINGLE_PLANE_PPS],
                             "spacing": [1.0, 1.0, 1.0], "spacing_ok": False}
+    if REBASELINE_KEY in PINS:          # the re-baseline record is carried, never recomputed
+        pins[REBASELINE_KEY] = PINS[REBASELINE_KEY]
     return pins
 
 

@@ -128,9 +128,10 @@ def spot_backend_provenance(cfg, role_to_idx: dict) -> dict:
 def _planar_stage_flags(*tables) -> list[str]:
     """The stage flags a spot detection hands back in ``attrs["stage_flags"]`` of its tables
     (spots.detect_spots(planar=True): z_merge_off_planar when the call asked for the z-split merge; the spotmax
-    chain with the opt-in cutoff floor: cutoff_floor_used=<contrast> when the floor applied), for the calling
-    stage to raise under its own prefix; empty when there is none, as in every default run. The key is removed
-    from every table, so it never reaches a written file (to_parquet stores attrs as PANDAS_ATTRS)."""
+    chain with the cutoff floor: cutoff_floor_used=<contrast> when the floor applied), for the calling
+    stage to raise under its own prefix; empty when there is none (no plane and no floor that applied). The
+    key is removed from every table, so it never reaches a written file (to_parquet stores attrs as
+    PANDAS_ATTRS)."""
     found: list[str] = []
     for table in tables:
         attrs = getattr(table, "attrs", None)
@@ -851,9 +852,10 @@ def process_image(
         outcomes["staging"] = Outcome("skipped", reason=why.replace("staging:", "").replace("_", " "))
 
     # ---- spots: RAD-51 (or other) foci per nucleus, through the spot detection backend that
-    # spots.backend names (code default spotmax, the validated SpotMAX chain; docs/BACKENDS.md).
+    # spots.backend names (code default spotmax, the SpotMAX chain; docs/BACKENDS.md).
     # SpotMAX detects peaks ABOVE local background inside each nucleus mask, merges z-axis spot-splits,
-    # and tags every spot with its effect size. Detection params are cross-validated vs Imaris (config). ----
+    # and tags every spot with its effect size. Detection params come from config/config.yaml
+    # (docs/SPOTMAX_VALIDATION.md covers the settings up to config hash 84bdda5a5230). ----
     spots = pd.DataFrame(columns=schema.SPOTS)
     per_nuc_spots = None  # kept so off-gonad (excluded) nuclei also get n_spots at re-attach
     spots_idx = role_to_idx.get("foci")
@@ -886,13 +888,15 @@ def process_image(
             df = df.merge(per_nuc[["nucleus_id", "n_spots"]], on="nucleus_id", how="left")
             df["n_spots"] = df["n_spots"].fillna(0).astype(int)
         flags.append(f"spots:{backend}_n={len(per_spot)}")          # the default run still writes spots:spotmax_n=
-        # spots:z_merge_off_planar (single planes) and spots:cutoff_floor_used=<contrast> (the opt-in cutoff floor);
-        # the channel is the built-in spotmax backend's (design 5.1 names no other). A default run has none
+        # spots:z_merge_off_planar (single planes) and spots:cutoff_floor_used=<contrast> (the cutoff floor, set in
+        # config/config.yaml from config hash 421f8fa2a6b5; it applies only where the automatic cutoff collapsed);
+        # the channel is the built-in spotmax backend's (design 5.1 names no other)
         stage_flags = _planar_stage_flags(per_spot, per_nuc)
         if backend == "spotmax":
             flags.extend(f"spots:{f}" for f in stage_flags)
         if backend != "spotmax":
-            flags.append(f"spots:unvalidated_backend={backend}")  # only spotmax is cross-validated vs Imaris
+            # marks a backend other than the default spotmax; not a statement that the default has a test result
+            flags.append(f"spots:unvalidated_backend={backend}")
         return per_spot, per_nuc, df
 
     spots_on = stage_enabled(cfg, "spots")

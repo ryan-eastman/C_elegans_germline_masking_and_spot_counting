@@ -11,7 +11,7 @@ Packs are new in germquant 0.2. The design is docs/DESIGN_system_packs.md (secti
 
 | pack | version | what for | recipes |
 |---|---|---|---|
-| celegans_germline | 0.1.0 | the C. elegans germline recipes, exactly as the frozen engine config files define them | default, rad51_foci, segmentation_only, n2_sc, ccw77_partition, live_syp2 |
+| celegans_germline | 0.2.0 | the C. elegans germline recipes, exactly as the frozen engine config files define them | default, rad51_foci, segmentation_only, n2_sc, ccw77_partition, live_syp2, spotmax_8666f07 (the previous default) |
 | cultured_cells | 0.1.0, provisional | nuclei of cultured cells on the DNA stain, gamma-H2AX and 53BP1 foci per nucleus in 3D | nuclei_foci (default, projected), nuclei_foci_3d |
 | budding_yeast | 0.1.0, provisional | whole yeast cells on one transmitted-light plane, spots per cell in 3D | cells_spots (default, projected) |
 
@@ -72,7 +72,7 @@ and
 
     germquant run GONAD.nd2 --config config/config.yaml
 
-give the same config_hash (84bdda5a5230), the same stage hashes and the same tables. A pack run only adds two
+give the same config_hash, the same stage hashes and the same tables. A pack run only adds two
 records to run_manifest.json and to `<image_id>__stages.json`: `pack` (id, version, recipe, where it was found,
 the pack's checksum, object kind, dims and status) and `runtime` (the device asked for and the one used, torch,
 CUDA, python, platform), plus `post_run.segment_device_used` in the stage record (the device Cellpose finally
@@ -259,11 +259,11 @@ Third-party backends resolve their own model keys the same way with
 
 A profile can extend a pack recipe by name, so a lab's edit stays small and the same on every computer:
 
-    extends: pack:celegans_germline@0.1.0/rad51_foci
+    extends: pack:celegans_germline@0.2.0/rad51_foci
     spots:
       effect_size_min: 3.5
 
-Always name the version (`@0.1.0`): an unversioned `pack:<id>/<recipe>` picks the newest version and is meant for
+Always name the version (`@0.2.0`): an unversioned `pack:<id>/<recipe>` picks the newest version and is meant for
 trying things interactively; `pack lint` refuses it inside a pack. `extends` resolves in this order: first the
 places it always used (an absolute path; a relative path next to the file, then the repository's config folder;
 a bare name in the repository's config folder, then next to the file), and only when none of them exists, a
@@ -410,7 +410,9 @@ fails them).
 Steps:
 
 1. Write the recipes and the channel map. Outside recipes extend the pack's own `pack_base.yaml`, written once from
-   a resolved profile, so a change to the engine's config.yaml never moves the pack's hashes.
+   a resolved profile, so a change to the engine's config.yaml never moves the pack's hashes. They never extend
+   `generic.yaml` or another engine profile: `pack lint` refuses a chain that reaches config/config.yaml, but
+   not one that reaches an engine profile such as `generic.yaml`, which now extends `spotmax_8666f07.yaml`.
 2. Put each recipe's config hash into pack.yaml (`expected_config_hash`); `germquant pack lint` prints any that
    differ.
 3. Write the recipe goldens on the synthetic example: `germquant pack golden ID --update`, then compare with

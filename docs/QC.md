@@ -4,9 +4,10 @@ What the pipeline records about each image beyond the biology, and the checks it
 records. Every check writes a flag string into the `qc_flags` column of `image_summary` (also in
 `batch_summary.csv` and in the per-stage record `<image_id>__stages.json`). A flag is advisory
 unless it names a missing required channel, a role collision or an image with no nuclei: only those
-set `qc_pass` to false. The flags described here never fire on a run that does not switch them on,
-so the `qc_flags` of every existing run and of the synthetic goldens (`tests/test_golden.py`) are
-unchanged.
+set `qc_pass` to false. Most flags described here fire only on a run that switches them on. The
+cutoff floor flag below is the exception: `config/config.yaml` switches the floor on from config hash
+421f8fa2a6b5, so default runs can carry it. The `qc_flags` of runs made with config hash
+84bdda5a5230, and of `--profile spotmax_8666f07`, are unchanged.
 
 ## The few-nuclei flag
 
@@ -17,6 +18,15 @@ handful of nuclei, so the cultured-cell pack sets 1, and the flag would otherwis
 image. No shipped config sets the key, so the C. elegans runs keep the threshold of 10
 (`docs/PLANAR.md`, "Recipe keys for packs"). The value must be a whole number, 0 or more; anything else
 (2.7, -1, `true`, a quoted "10") stops the image before any stage runs, with the key named.
+
+## The spot cutoff floor flag
+
+`spots:cutoff_floor_used=<contrast>` (`spots_<name>:` for a spots instance) is advisory. The picture's
+automatic spot cutoff lay below `spots.cutoff_floor_contrast` times the nuclei's median signal above
+the camera offset, so it was lifted to `spots.cutoff_fallback_contrast` times that signal
+(`docs/BACKENDS.md`). It does not change `qc_pass`. Look at such an image before using its counts:
+the floor stops a flood, it does not make a hazy stain good, and haze that leaves the automatic cutoff
+normal raises no flag.
 
 ## Acquisition record
 

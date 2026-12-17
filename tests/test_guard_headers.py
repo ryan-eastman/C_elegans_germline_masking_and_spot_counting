@@ -215,6 +215,7 @@ RULE_ON = [
     "config/profiles/n2_sc.yaml", "config/profiles/live_syp2.yaml",
     "config/profiles/bench_log_tuned.yaml", "config/profiles/bench_spotmax_tuned.yaml",
     "config/profiles/ccw77_partition.yaml", "config/profiles/generic.yaml",
+    "config/profiles/spotmax_8666f07.yaml",
     "packs/cultured_cells/config/profiles/nuclei_foci_3d.yaml",
     "tests/fixtures/packs/test_pack/config/profiles/basic.yaml",
 ]

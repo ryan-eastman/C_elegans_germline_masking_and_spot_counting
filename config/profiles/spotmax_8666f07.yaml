@@ -1,0 +1,95 @@
+# Profile spotmax_8666f07: the engine's default recipe up to commit 68768d2, so that the previous default
+# runs with one flag: germquant run X.nd2 --profile spotmax_8666f07 --out ...
+#
+# Every key has the value it had in config/config.yaml at commit 68768d2 (config hash 84bdda5a5230; the
+# file is `git show 68768d2:config/config.yaml`), the recipe of the RAD-51 benchmark's "SpotMAX deployed"
+# (the outputs of commit 8666f07; docs/BENCHMARK_PROTOCOL.md, section 2 and changelog entries 21 and 23).
+# It is written out in full, with no extends, so that no later edit of config/config.yaml can change it. It
+# differs from the current default only in the spot counter: spots.effect_size_min 3.0 (now 0.0), no
+# spots.spot_radius_z_um (the z radius equals spots.spot_radius_um, 0.3 um; now 0.6 um) and no cutoff
+# floor (now cutoff_floor_contrast 1.0 and cutoff_fallback_contrast 3.0).
+#
+# Its resolved settings, and with them every per-stage hash, equal those of runs made with config hash
+# 84bdda5a5230 (tests/test_default_invariants.py and tests/golden/synthetic_spotmax_8666f07 check it).
+# The stage hashes do not cover germquant's own code: equal tables on real images are a separate check
+# (docs/BENCHMARK.md). Its own config_hash differs, because that hash is taken over the file's text, so
+# batch --resume reprocesses a results folder of config hash 84bdda5a5230 once. generic.yaml and the two
+# bench profiles extend this file. Frozen: never edit it, not even a comment (its config_hash is pinned).
+project: celegans-germline-quant
+
+io:
+  input_glob: "**/*.nd2"
+  exclude_patterns: ["*largeimage*", "*10x*", "*_10x_*"]
+  channel_map: config/channel_maps/n2_dapi_syp_rad51_pgl1.yaml
+
+metadata:
+  filename_regex: '(?P<date>\d{6,8})_(?P<genotype>[A-Za-z0-9]+)_(?:[a-z0-9]+_)*?(?P<treatment>nohs|hs)_(?:[a-z0-9]+_)*?(?P<sex>HERM|MALE|H|M)\s*_?(?P<replicate>\d+)?\s*$'
+  defaults: { genotype: unknown, sex: unknown, treatment: unknown, replicate: "NA" }
+
+segmentation:
+  nuclei:
+    method: auto
+    cellpose_model: models/models/germline_nuclei_combined
+    diameter_um: 3.0
+    min_volume_um3: 4.0
+    channel: dna
+
+germline:
+  enabled: true
+  method: syp_seeded_cc
+  syp_percentile: 25
+  link_radius_um: 12.0
+  min_seed_frac: 0.10
+  size_frac: 0.10
+
+spots:
+  enabled: true
+  channel: foci
+  spot_radius_um: 0.3
+  gauss_sigma_um: 0.08
+  thresholding_method: threshold_triangle
+  merge_z_columns: true
+  z_merge_gap_um: 0.8
+  z_merge_valley_frac: 0.8
+  effect_size_metric: spot_vs_backgr_effect_size_glass
+  max_spot_candidates: 30000
+  effect_size_min: 3.0
+
+granule:
+  thresholding_method: threshold_triangle
+  gauss_sigma_um: 0.1
+  min_volume_um3: 0.03
+  max_volume_um3: 8.0
+
+sc:
+  enabled: true
+  ridge_sigmas_um: [0.15, 0.25, 0.40]
+  ridge_hyst_low_pct: 45
+  ridge_hyst_high_pct: 80
+
+coloc:
+  enabled: true
+  sc_operand: both
+  region: perinuclear_shell
+  region_dilation_um: 1.0
+  use_lamin_shell: true
+  object_overlap_min_frac: 0.0
+  n_random: 100
+  costes: false
+
+axis:
+  method: auto
+  qc_confidence_min: 0.35
+
+qc:
+  germline_outlier_factor: 1.8
+
+render:
+  montage: true
+  scalebar_um: 10
+
+output:
+  dir: null
+  formats: [csv, parquet]
+  write_label_images: true
+  write_spots_image: true

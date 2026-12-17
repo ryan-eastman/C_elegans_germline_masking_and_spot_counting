@@ -13,10 +13,11 @@ name for the tables. It returns two DataFrames with EXACTLY the columns ``PER_SP
 real zero) and the ``detector`` column of both set to the backend's registry name. ``detect_spots``
 checks the columns and warns when the detector column does not carry the name.
 
-Built-ins: ``spotmax`` (the validated default, Imaris cross-validated; its outputs are byte-identical to
-the pre-registry code), ``log`` (an EXPERIMENTAL classical Laplacian-of-Gaussian baseline that is
-never selected unless ``spots.backend: log`` is set) and ``net3d`` (an EXPERIMENTAL learned 3D U-Net
-heatmap detector, ``spots.backend: net3d`` with ``spots.net3d.model``; it needs torch).
+Built-ins: ``spotmax`` (the default; its settings up to config hash 84bdda5a5230 were cross-validated against
+Imaris, the current ones have no test result; its outputs are byte-identical to the pre-registry code),
+``log`` (an EXPERIMENTAL classical Laplacian-of-Gaussian baseline that is never selected unless
+``spots.backend: log`` is set) and ``net3d`` (an EXPERIMENTAL learned 3D U-Net heatmap detector,
+``spots.backend: net3d`` with ``spots.net3d.model``; it needs torch).
 
 Two optional attributes of a backend callable extend the contract without touching the others (an
 append-only change: a backend without them is called exactly as before):
@@ -36,7 +37,7 @@ backend called without planar never sees the keyword.
 Third-party packages add backends through the
 entry-point group ``germquant.spot_backends`` (``name = "package.module:function"``); a failing entry
 point is logged and skipped, never fatal, and an entry point can not replace a registered name (the
-validated default can not be swapped out from outside). docs/BACKENDS.md has the user-facing text.
+default backend can not be swapped out from outside). docs/BACKENDS.md has the user-facing text.
 """
 from __future__ import annotations
 
@@ -228,12 +229,13 @@ def _check_name(name: Any) -> None:
 # ---- built-ins (lazy imports: detect.py imports this module, so the bodies live in sibling modules) ----
 
 def _spotmax_backend(image, labels, spacing, *, cfg_section: dict, marker: str, planar: bool = False):
-    """The validated default: the SpotMAX chain exactly as detect_spots always ran it. The resolved
+    """The default backend: the SpotMAX chain exactly as detect_spots always ran it. The resolved
     SpotMAX parameters are read from the section (detect_spots overlays its explicit arguments, so the
     code defaults are the ones detect_spots declares). The optional keys of a pack recipe
     (detect.SPOTMAX_OPTIONAL_KEYS: spot_radius_z_um, remove_hot_pixels, sharpen and the cutoff floor's
     cutoff_floor_contrast and cutoff_fallback_contrast) are forwarded only when the
-    raw section holds them with a value, so a default run calls detect_spots_spotmax exactly as before.
+    raw section holds them with a value, so a section without them (config/profiles/spotmax_8666f07.yaml) calls
+    detect_spots_spotmax exactly as before; config/config.yaml sets three of them from config hash 421f8fa2a6b5.
     It declares planar_ok (single planes, docs/PLANAR.md) and forwards planar=True, only in such a call."""
     from .detect import SPOTMAX_KEYS, SPOTMAX_OPTIONAL_KEYS, detect_spots_spotmax
 

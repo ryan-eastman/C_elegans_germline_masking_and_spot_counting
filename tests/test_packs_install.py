@@ -294,7 +294,7 @@ def test_vendor_copies_a_version_that_verifies(pack_env, monkeypatch, tmp_path):
     out = packs.vendor("test_pack", "0.1.0", proj / "packs")
     assert out == proj / "packs" / "test_pack" / "0.1.0" and F.verify_sums(out) == []
     # a root: checkout pack copies its own files only; its recipes still resolve to the engine files
-    cel = packs.vendor("celegans_germline", "0.1.0", proj / "packs")
+    cel = packs.vendor("celegans_germline", "0.2.0", proj / "packs")
     assert F.verify_sums(cel) == [] and not (cel / "config").exists()
     with packs.use_project(proj):
         disc = packs.discover(refresh_cache=True)

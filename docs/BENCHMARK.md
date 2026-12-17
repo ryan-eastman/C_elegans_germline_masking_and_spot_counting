@@ -1073,13 +1073,16 @@ agreement:
 * `config/profiles/bench_spotmax_tuned.yaml`: `spots.thresholding_method: threshold_triangle`,
   `spots.spot_radius_um: 0.3`, `spots.gauss_sigma_um: 0.12`, `spots.effect_size_min: 3.5`.
 
-Both extend `config/config.yaml` and change only `spots:` keys (`tests/test_bench_tuning.py` checks it,
+Both extend `config/profiles/spotmax_8666f07.yaml` (until config hash 421f8fa2a6b5 they extended
+`config/config.yaml`, which had the same settings) and change only `spots:` keys (`tests/test_bench_tuning.py` checks it,
 and that the overlay used as bench parameters over the base section gives exactly the profile's section;
 the golden runs' `spots:` section of all six cached train and val gonads equals that of
 `config/config.yaml`). Neither is the default, neither has been run on a test gonad, and
 `config/config.yaml`, its hash and the deployed recipe are unchanged. Select one with
 `germquant run X.nd2 --profile bench_log_tuned` (or `bench_spotmax_tuned`); a `log` run carries the QC
-flag `spots:unvalidated_backend=log`.
+flag `spots:unvalidated_backend=log`. (From config hash 421f8fa2a6b5 `config/config.yaml` has another spot
+recipe, protocol changelog entry 23; `spotmax_8666f07.yaml` is the recipe this paragraph calls
+`config/config.yaml`.)
 
 ### What this does not say
 
@@ -2350,6 +2353,8 @@ tuned log 0.935 [0.539, 0.954], SpotMAX deployed 0.753 [0.282, 0.883] and the gr
 (entry 20 (c)). The leave-one-gonad-out estimates of this document stay development estimates; the directions of the
 test pairs agree with those of the ten-fold report except net3d against the tuned log on the F1 inside R (entry 21
 (g)). These are the first test results of the new methods, and everything from here on is post hoc.
+(From config hash 421f8fa2a6b5 the engine default differs from the 8666f07 recipe; here "SpotMAX deployed"
+keeps meaning the 8666f07 recipe, protocol changelog entry 23.)
 
 ### The revision plan (commands, order, compute)
 
@@ -3035,6 +3040,25 @@ segmenter, and on runtime nuclei3d is about 20 times faster.
   unlike the spot detectors this model saw heat-shocked males in training.
 * Runtime is a clear difference: about a minute per gonad against about twenty for Cellpose-SAM in 3D on the
   same GPU.
+
+## The previous default (`spotmax_8666f07`)
+
+From config hash 421f8fa2a6b5 `config/config.yaml` counts spots with other settings (protocol changelog entry
+23). The previous default, the 8666f07 recipe that this document calls "SpotMAX deployed" and that entry 21
+scored on test, is kept as `config/profiles/spotmax_8666f07.yaml`: every key at its value of config hash
+84bdda5a5230, with the same per-stage hashes (`tests/test_default_invariants.py`). The stage hashes cover the
+settings, not germquant's own code, and the spot code changed between 8666f07 and 68768d2 (the cutoff floor
+among other changes), so equal settings do not prove equal tables.
+
+The check on real images was run on 2026-12-17, on the CPU: the code of commit 68768d2 (the switch changes
+only comments and docstrings in src/) with its `config/config.yaml` (config hash 84bdda5a5230, the settings of
+`spotmax_8666f07.yaml`) and the nuclei of the bc62476 outputs (`segmentation.nuclei.labels_from`), on the
+eight train and val RAD-51 gonads, compared with the bc62476 outputs by `scripts/regression_diff.py`. On all
+eight the spot tables, the nucleus tables, `spots.tif` and `nuclei_labels.tif` were equal; the other
+differences were floating-point rounding in the channel crosstalk table, the recorded segmentation method (a
+labels file) with its QC flag `segment:labels_from_file`, and the config hash. `spotmax_8666f07.yaml` itself
+was not run on real images. The check opened no truth file, computed no metric and left the four test gonads
+out.
 
 ## Tests
 

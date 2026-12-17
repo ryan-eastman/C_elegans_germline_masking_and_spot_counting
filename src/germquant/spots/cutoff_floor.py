@@ -1,5 +1,6 @@
-"""A floor under SpotMAX's one-per-picture spot cutoff: the opt-in recipe keys spots.cutoff_floor_contrast and
-spots.cutoff_fallback_contrast (docs/BACKENDS.md, "Optional SpotMAX keys").
+"""A floor under SpotMAX's one-per-picture spot cutoff: the recipe keys spots.cutoff_floor_contrast and
+spots.cutoff_fallback_contrast (set in config/config.yaml from config hash 421f8fa2a6b5; absent, there is no floor;
+docs/BACKENDS.md, "Optional SpotMAX keys").
 
 SpotMAX's semantic segmentation sets one cutoff per picture from the values inside the nuclei (with its default
 aggregation, the max projection of the smoothed spot channel inside the nuclei) by an automatic method such as

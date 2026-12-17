@@ -269,7 +269,7 @@ segmentation:
   nuclei:
     backend: nuclei3d
     nuclei3d:
-      model: C:/Users/ryane/germquant_golden/models/nuclei3d_20261010/model.pt
+      model: <golden root>/models/nuclei3d_20261010/model.pt
 ```
 
 ### Registering a backend in the same process
@@ -430,31 +430,39 @@ COSA-1 instance can set a larger `diameter_um` and keep the shared `min_snr`.
 
 What a run records: the QC flag `spots:<backend>_n=<count>` (so the default run still writes
 `spots:spotmax_n=...`), the extra flag `spots:unvalidated_backend=<name>` for every backend other than
-`spotmax`, the `detector` column of the spots table, and the spots stage sub-hash, which covers the
+`spotmax` (the flag marks a backend other than the default; it does not mean that the default settings
+have a test result, which the current ones do not), the `detector` column of the spots table, and the spots stage sub-hash, which covers the
 `spots:` section text and therefore changes when the backend or its keys change. An unknown backend
 name raises `ValueError` naming the known backends; inside the pipeline that is recorded as
 `spots:FAILED_ValueError` and the run continues with an empty spots table, like any other stage failure.
 
-### Built-in `spotmax` (the validated default)
+### Built-in `spotmax` (the default)
 
 The SpotMAX chain exactly as the stage always ran it: preprocess, semantic segmentation of where spots
 can be, peak detection inside the nucleus masks, per-spot features with the spot-versus-background
 effect size, the flood guard, the z-split merge and the effect-size filter. Its code is
 `germquant.spots.detect.detect_spots_spotmax`; the registered backend is a thin wrapper that passes the
 resolved parameters through, and its outputs are byte-identical to the code before the registry
-existed (the synthetic goldens run this path for real). It is the only backend cross-validated against
-Imaris (`docs/SPOTMAX_VALIDATION.md`). SpotMAX's minimum-distance peak filter runs as germquant's exact
+existed (the synthetic goldens run this path for real). Its settings up to config hash 84bdda5a5230
+(`--profile spotmax_8666f07`) are the only ones cross-validated against Imaris
+(`docs/SPOTMAX_VALIDATION.md`); the current default (config hash 421f8fa2a6b5) did not pass its tuning's
+selection rule and has no test result (`docs/BENCHMARK_PROTOCOL.md`, changelog entry 23). SpotMAX's
+minimum-distance peak filter runs as germquant's exact
 replica (`germquant.spots.peak_filter`: the same output, without the cost that grew with the square of
 the candidate count; `docs/PERFORMANCE.md`).
 
 Parameters, read from the top of the `spots:` section with the pipeline's code defaults:
 `spot_radius_um` 0.3, `gauss_sigma_um` 0.08, `thresholding_method` threshold_triangle,
 `effect_size_metric` spot_vs_backgr_effect_size_glass, `effect_size_min` 3.0, `merge_z_columns` true,
-`z_merge_gap_um` 0.8, `z_merge_valley_frac` 0.8, `max_spot_candidates` 30000.
+`z_merge_gap_um` 0.8, `z_merge_valley_frac` 0.8, `max_spot_candidates` 30000. `config/config.yaml` sets
+`effect_size_min` 0.0 from config hash 421f8fa2a6b5; the code default stays 3.0 for a section that omits
+the key.
 
 Optional keys for recipes (`germquant.spots.detect.SPOTMAX_OPTIONAL_KEYS`) are forwarded to
 the chain only when the `spots:` section sets them; they have no code default, so a run without them
-makes exactly the SpotMAX calls above:
+makes exactly the SpotMAX calls above. From config hash 421f8fa2a6b5 `config/config.yaml` sets three of them
+(`spot_radius_z_um` 0.6, `cutoff_floor_contrast` 1.0, `cutoff_fallback_contrast` 3.0), so a default run
+takes the options chain; `config/profiles/spotmax_8666f07.yaml` sets none. The keys:
 
 * `spot_radius_z_um`: the z radius, so SpotMAX's radii become (rz, r, r) / spacing instead of r / spacing;
 * `remove_hot_pixels`: passed to SpotMAX's `preprocess_image` as `do_remove_hot_pixels`;
@@ -464,7 +472,7 @@ makes exactly the SpotMAX calls above:
   `sharp_spots_image` while the feature step's image stays the unsharpened one. SpotMAX computes the
   spot-versus-background effect size on the sharpened image, so with `sharpen` the `effect_size` column
   and `effect_size_min` are on that scale (as in SpotMAX's own runs); a threshold tuned without
-  `sharpen`, such as the RAD-51 value 3.0, does not carry over. The other features stay on the
+  `sharpen`, such as the previous RAD-51 value 3.0, does not carry over. The other features stay on the
   unsharpened image.
 * `cutoff_floor_contrast` and `cutoff_fallback_contrast` (3.0 when absent): a floor under the picture's
   automatic cutoff (`germquant.spots.cutoff_floor`). SpotMAX sets one cutoff per picture from the values
@@ -476,9 +484,17 @@ makes exactly the SpotMAX calls above:
   otherwise the method's own cutoff stands unchanged, and so does every table. When the floor applies the
   stage raises `spots:cutoff_floor_used=<contrast>` (`spots_<name>:` for an instance) and logs a warning.
   A floor of 1.0 catches only the outright failure, where the cutoff lies under the nuclei's typical
-  signal; where the automatic cutoff works its contrast sits well above that.
+  signal; where the automatic cutoff works its contrast sits well above that. A recipe that inherits the
+  floor from `config/config.yaml` and wants none sets both keys to null (a fallback without a floor is
+  refused). The floor was designed on lab images, after floods were seen there; it targets a kind of
+  failure already shown on a test gonad of the RAD-51 benchmark (`docs/BENCHMARK_PROTOCOL.md`, section 3
+  and changelog entry 23).
 
-A `spots.instances` entry can set them for its own instance. `remove_hot_pixels` and `sharpen` take
+A `spots.instances` entry can set them for its own instance. An instance inherits every spots key it
+does not set, so from config hash 421f8fa2a6b5 an instance on a `config/config.yaml` base counts with
+`effect_size_min` 0.0, `spot_radius_z_um` 0.6 and the cutoff floor, settings adopted on RAD-51 only; an
+instance that wants the previous values sets `effect_size_min` 3.0 and sets `spot_radius_z_um`,
+`cutoff_floor_contrast` and `cutoff_fallback_contrast` to null. `remove_hot_pixels` and `sharpen` take
 `true` or `false`, `spot_radius_z_um`, `cutoff_floor_contrast` and `cutoff_fallback_contrast` a
 positive number (a fallback needs a floor and may not be below it); anything else (a quoted "false" included)
 stops the image before any stage, with the key named (`germquant.recipe_keys`). The chain that honours
@@ -601,7 +617,7 @@ extends: config.yaml
 spots:
   backend: net3d
   net3d:
-    model: C:/Users/ryane/germquant_golden/models/net3d_20261010/model.pt
+    model: <golden root>/models/net3d_20261010/model.pt
 ```
 
 ### Adding a backend
@@ -627,7 +643,7 @@ mydetector = "mypackage.germquant_backend:detect"
 
 Entry points are discovered on the first lookup. A failing one (broken metadata, an import error, a
 value that is not callable) is logged and skipped, never fatal, and an entry point can not replace a
-name that is already registered, so the validated default can not be swapped out from outside. The
+name that is already registered, so the default backend can not be swapped out from outside. The
 registry API is `register_backend(name, fn, replace=False)` (usable as a decorator), `get_backend(name)`,
 `list_backends()` and `discover_backends(force=False)`.
 
@@ -638,9 +654,11 @@ against the contract.
 
 ### What does not move
 
-The default run never changes: `spots.backend` is read with the code default `spotmax`, the wrapper
-calls the same code with the same arguments, the detector column still reads `spotmax` and the flag
-text is unchanged, which the synthetic goldens verify cell for cell. The spots table keeps its declared
+The registry never changes the default run: `spots.backend` is read with the code default `spotmax`,
+the wrapper calls the same code with the same arguments, the detector column still reads `spotmax` and
+the flag text is unchanged, which the synthetic goldens verify cell for cell. (The default spot settings
+changed once, at config hash 421f8fa2a6b5; that is a change of `config/config.yaml`, not of the
+registry, and the synthetic goldens follow it.) The spots table keeps its declared
 columns in their order (`germquant.schema.SPOTS`); a backend may not rename, reorder or drop one.
 
 ## Backends and system packs

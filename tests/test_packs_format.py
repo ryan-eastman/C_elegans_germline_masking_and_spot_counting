@@ -157,7 +157,7 @@ def test_pack_roots_order_and_dev_layout(pack_env, monkeypatch, tmp_path):  # no
     packs.refresh()
     found = {p.ref: p.source for p in packs.discover().packs}
     assert found["test_pack@0.1.0"] == "GERMQUANT_PACKS" and found["test_pack@0.2.0"] == "GERMQUANT_PACKS"
-    assert found["celegans_germline@0.1.0"] == "builtin"
+    assert found["celegans_germline@0.2.0"] == "builtin"
     # without a version: the newest version compatible with this engine
     assert packs.find_pack("test_pack").version == "0.2.0"
     assert packs.find_pack("test_pack@0.1.0").version == "0.1.0"
@@ -165,15 +165,15 @@ def test_pack_roots_order_and_dev_layout(pack_env, monkeypatch, tmp_path):  # no
 
 def test_builtin_cannot_be_shadowed_and_identical_copies_are_quiet(pack_env, monkeypatch, tmp_path):  # noqa: F811
     root = tmp_path / "env_packs"
-    copy_pack(CELEGANS_PACK, root / "celegans_germline" / "0.1.0")                       # identical
-    copy_pack(CELEGANS_PACK, root / "celegans_germline_other" / "0.1.0")
+    copy_pack(CELEGANS_PACK, root / "celegans_germline" / "0.2.0")                       # identical
+    copy_pack(CELEGANS_PACK, root / "celegans_germline_other" / "0.2.0")
     monkeypatch.setenv("GERMQUANT_PACKS", str(root))
     packs.refresh()
     disc = packs.discover()
     assert [p.source for p in disc.get("celegans_germline")] == ["builtin"]
     assert disc.shadowed == []                                   # the identical copy is not reported
     # a different copy under the same id and version is listed as shadowed and ignored
-    changed = root / "celegans_germline" / "0.1.0"
+    changed = root / "celegans_germline" / "0.2.0"
     (changed / "README.md").write_bytes((changed / "README.md").read_bytes() + b"\nedited\n")
     packs.write_sums(changed)
     packs.refresh()
