@@ -10,7 +10,7 @@ Example
 -------
   python scripts/validate_coloc.py \
       --granules results/<img>__granules.csv --coloc results/<img>__coloc.csv \
-      --imaris-ims E:/Ryan/<img>.ims  --imaris-coloc-json imaris_coloc.json \
+      --imaris-ims <Imaris folder>/<img>.ims  --imaris-coloc-json imaris_coloc.json \
       --out validation_coloc
 
 It prints a summary and writes report.json (+ a granule-volume Bland-Altman when there are matches).

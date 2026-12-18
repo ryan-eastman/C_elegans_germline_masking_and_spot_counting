@@ -94,16 +94,22 @@ def test_generic_profile_loads_and_keeps_the_base_hash():
         assert stage_enabled(gen, name) is True, name
     # granule / coloc are left to their channel-role gate, not switched off by the profile
     assert stage_enabled(gen, "coloc") is True and stage_enabled(gen, "granule") is True
-    # the spot recipe is inherited from the base (one recipe, not a fork of it)
-    assert gen.get("spots.effect_size_min") == base.get("spots.effect_size_min")
-    assert gen.get("spots.thresholding_method") == base.get("spots.thresholding_method")
-    assert gen.get("spots.spot_radius_um") == base.get("spots.spot_radius_um")
+    # the spot recipe is inherited from the frozen previous default, spotmax_8666f07.yaml (one
+    # recipe, not a fork of it), not from config.yaml: the worm default's z radius and cutoff floor
+    # reach no other sample
+    previous = load_config(ROOT / "config" / "profiles" / "spotmax_8666f07.yaml")
+    assert gen.get("spots") == {**previous.get("spots"), **gen.get("spots")}
+    for key in ("effect_size_min", "thresholding_method", "spot_radius_um", "gauss_sigma_um"):
+        assert gen.get(f"spots.{key}") == previous.get(f"spots.{key}"), key
+    assert gen.get("spots.spot_radius_z_um") is None
+    assert gen.get("spots.cutoff_floor_contrast") is None
+    assert gen.get("spots.cutoff_fallback_contrast") is None
 
 
 def test_study_profile_chains_on_top_of_generic(tmp_path):
-    """docs/GENERIC_PROFILE.md: a study overlay extends generic.yaml (which extends config.yaml). Out of
-    the repository it names generic.yaml by absolute path and inherits the generic channel map as an
-    absolute path; its hash differs from the generic profile's."""
+    """docs/GENERIC_PROFILE.md: a study overlay extends generic.yaml (which extends
+    spotmax_8666f07.yaml). Out of the repository it names generic.yaml by absolute path and inherits
+    the generic channel map as an absolute path; its hash differs from the generic profile's."""
     gen = load_config(PROFILE)
     study = tmp_path / "hela.yaml"
     study.write_text(f"extends: {PROFILE.as_posix()}\nspots:\n  spot_radius_um: 0.25\n", encoding="utf-8")
@@ -121,8 +127,11 @@ def test_study_profile_chains_on_top_of_generic(tmp_path):
     # inside config/profiles/ a bare name is found next to the study file
     d = tmp_path / "config" / "profiles"
     d.mkdir(parents=True)
-    (d / "generic.yaml").write_text(PROFILE.read_text(encoding="utf-8").replace(
-        "extends: config.yaml", f"extends: {(ROOT / 'config' / 'config.yaml').as_posix()}"), encoding="utf-8")
+    previous = (ROOT / "config" / "profiles" / "spotmax_8666f07.yaml").as_posix()
+    text = PROFILE.read_text(encoding="utf-8")
+    assert "\nextends: spotmax_8666f07.yaml\n" in text
+    text = text.replace("extends: spotmax_8666f07.yaml", f"extends: {previous}")
+    (d / "generic.yaml").write_text(text, encoding="utf-8")
     (tmp_path / "config" / "channel_maps").mkdir()
     (tmp_path / "config" / "channel_maps" / CHANNEL_MAP.name).write_text(CHANNEL_MAP.read_text(encoding="utf-8"),
                                                                         encoding="utf-8")

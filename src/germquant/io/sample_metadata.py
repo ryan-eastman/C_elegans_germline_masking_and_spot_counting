@@ -1,7 +1,7 @@
 """Parse experimental design out of the filename into tidy metadata columns.
 
 Convention (from the N2 dataset): ``<date>_<genotype>_<treatment>_<SEX>_<rep>``
-e.g. ``20251105_n2_nohs_HERM _001`` / ``20251021_n2_hs_MALE_2``.
+e.g. ``20250101_n2_nohs_HERM_001`` / ``20250101_n2_hs_MALE_2``.
 """
 from __future__ import annotations
 

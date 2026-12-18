@@ -9,13 +9,13 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import pubstyle as ps
 
 ps.apply()
 import matplotlib.pyplot as plt
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 d = pd.read_csv(f"{CA}/pc_zone_all.csv")
 
 fig, axes = plt.subplots(1, 2, figsize=(7.09, 2.5))

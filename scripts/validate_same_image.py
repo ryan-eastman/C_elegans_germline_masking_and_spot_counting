@@ -1,4 +1,4 @@
-"""Same-image validation: our pipeline for 20251105_N2_nohs_HERM_001 vs the Imaris .ims ground
+"""Same-image validation: our pipeline for one control gonad vs the Imaris .ims ground
 truth for the EXACT same image.
 
 IMPORTANT: Imaris masked only a SUBSET of nuclei (146) — "enough to get usable data", NOT every
@@ -10,14 +10,16 @@ nuclei Imaris simply didn't trace, not false positives). The valid comparisons a
 """
 import glob
 import os
+import sys
 
 import numpy as np
 import pandas as pd
 
 from germquant.validate.imaris_ims import read_imaris_ims, spots_per_surface
 
-OUT = r"C:\Users\ryane\C_elegans_germline_masking_and_spot_counting\results_spotmax_test"
-IMS = r"E:\Madeleine\N2\20251105_N2_noHS\20251105_N2_nohs_HERM _001.ims"
+# machine paths come from the environment: the pipeline's output folder for the gonad and its Imaris .ims
+OUT = os.environ.get("GERMQUANT_RESULTS_DIR") or sys.exit("set GERMQUANT_RESULTS_DIR (the run's output folder)")
+IMS = os.environ.get("GERMQUANT_IMS") or sys.exit("set GERMQUANT_IMS (the gonad's Imaris .ims)")
 TOL_UM = 3.0
 
 
@@ -35,7 +37,7 @@ germ = nuc[nuc["in_germline"] == True] if "in_germline" in nuc.columns else nuc 
 im_spots, im_surf, geom = read_imaris_ims(IMS)
 im_counts = spots_per_surface(im_spots, im_surf, max_dist_um=TOL_UM)  # per Imaris surface
 
-print("=== SAME-IMAGE VALIDATION: 20251105_N2_nohs_HERM_001 ===")
+print("=== SAME-IMAGE VALIDATION: one control gonad ===")
 print(f"voxel (x,y,z) um {geom['voxel_xyz_um'].round(4)}  shape {geom['shape_xyz']}")
 print("NOTE: Imaris masked only a SUBSET of nuclei -> counts are NOT expected to match.\n")
 

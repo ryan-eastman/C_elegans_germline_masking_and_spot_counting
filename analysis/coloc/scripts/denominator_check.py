@@ -1,18 +1,18 @@
-"""Robustness of the PC to denominator + background choices (Ryan's questions, 2026-08-23):
+"""Robustness of the PC to denominator + background choices (the project lead's questions, 2026-08-23):
  A. cytoplasm measure: mean (current) vs guard-band mean (exclude <0.5um around granules) vs median
  B. background: global p1 / p3 (current) / p5 / outside-worm (>10um from any nucleus) median
 Whole-gonad, lamin envelopes, clean-13 gonads. Reports per-variant male HS-vs-noHS delta + p."""
 import json, os, sys, re
 import numpy as np, pandas as pd
 from scipy import ndimage as ndi
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis"); sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis"); sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload, crescent_axis as ca, tifffile
 
 SP=chload.SP; SPACING=tuple(SP); VVOL=float(SP.prod())
 SMOOTH_UM,BG_UM,K,VMIN,VMAX,CYTO=0.15,0.513,4.48,0.003,15.0,2.5
 DB=np.arange(0.0,CYTO+1e-6,0.25)
-OUT=r"C:/Users/ryane/coloc_analysis/denominator_check.csv"
-CLEAN=[i for i in pd.read_csv(r"C:/Users/ryane/coloc_analysis/acquisition_metadata.csv").iid if not chload.is_excluded(i)]  # exclusions.json is the single source
+OUT=r"<work dir>/coloc_analysis/denominator_check.csv"
+CLEAN=[i for i in pd.read_csv(r"<work dir>/coloc_analysis/acquisition_metadata.csv").iid if not chload.is_excluded(i)]  # exclusions.json is the single source
 
 def pc(syp,gran,outside,dt,bg,agg):
     num=w=0.0

@@ -1,4 +1,4 @@
-# CPU pins for continuous integration (.github/workflows/ci.yml: ubuntu-latest and windows-latest,
+# CPU pins for continuous integration (.github/workflows/ci.yml: ubuntu-24.04 and windows-latest,
 # Python 3.11). This is the validated workstation set (desktop-2026-09.txt) minus the CUDA-only
 # packages (CuPy and the nvidia-* wheels), with torch and torchvision taken from the PyTorch CPU
 # index (https://download.pytorch.org/whl/cpu). "torch==2.11.0" also matches the 2.11.0+cpu build

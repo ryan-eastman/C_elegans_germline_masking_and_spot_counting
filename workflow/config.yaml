@@ -1,6 +1,6 @@
 # Snakemake batch config. Point input_root at the NAS folder; outputs mirror its tree.
-input_root: "/path/to/nas/madeleine_images"
-output_root: "/path/to/nas/madeleine_results"
+input_root: "/path/to/images"
+output_root: "/path/to/results"
 germquant_config: "config/config.yaml"
 # input_glob / exclude_patterns default to the germquant config's io section (single source
 # of truth, shared with `germquant batch`). Uncomment to override just for this batch:

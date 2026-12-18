@@ -1,6 +1,6 @@
 """Produce frozen reference outputs ("goldens") for the regression gate of the modular-pipeline work.
 
-    python scripts/make_goldens.py MANIFEST.json --out C:/Users/ryane/germquant_golden [--commit 8666f07] [--only TAG ...]
+    python scripts/make_goldens.py MANIFEST.json --out <golden-dir> [--commit 8666f07] [--only TAG ...]
 
 MANIFEST.json is a list of runs:
     [{"tag": "n2dryice_noHS_male_001", "nd2": "C:/.../x.nd2", "config": "config/config_n2dryice.yaml",

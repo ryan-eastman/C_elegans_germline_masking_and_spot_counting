@@ -1,4 +1,4 @@
-"""Pachytene staging from morphology, per the lab definition (Ryan, 2026-08-22):
+"""Pachytene staging from morphology, per the lab definition (project lead, 2026-08-22):
   * TZ (transition-zone) nucleus = DNA in a polarized / crescent / clumped morphology
   * Pachytene START = first row, after the TZ is established, that contains <= TZ_MAX (=2) TZ nuclei
   * Pachytene END   = last row containing all pachytene nuclei with at most DIP_MAX (=1) post-pachytene nucleus
@@ -32,7 +32,7 @@ from scipy.sparse.csgraph import connected_components, minimum_spanning_tree, sh
 from scipy.spatial import cKDTree
 from skimage.segmentation import watershed
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
 SP = chload.SP
@@ -46,10 +46,12 @@ DIP_MAX = 1       # "occasional single diplotene nucleus"
 PERSIST = 2       # landmarks must hold for this many consecutive rows
 KNN = 10
 SHELL_UM = 0.8
-RUN_DIRS = [r"C:/Users/ryane/ccw77_fullres", r"C:/Users/ryane/ccw77_0622", r"C:/Users/ryane/n2_dryice_results"]
-E_DIRS = [r"E:/20260708_ccw77_IF_pgl1_syp3_LMN1", r"E:/20260622_ccw77_IF_syp3_pgl1_LMN1_dapi", r"C:/Users/ryane/n2_dryice_local"]
-NAS_IP = "129.82.125.105"
-OUTDIR = r"C:/Users/ryane/coloc_analysis/staging"
+RUN_DIRS = [r"<work dir>/ccw77_fullres", r"<work dir>/ccw77_0622", r"<work dir>/n2_dryice_results"]
+E_DIRS = [r"E:/20260708_ccw77_IF_pgl1_syp3_LMN1", r"E:/20260622_ccw77_IF_syp3_pgl1_LMN1_dapi", r"<work dir>/n2_dryice_local"]
+# the lab share, from the environment (never in the repository): its UNC host name and address
+NAS_NAME = os.environ.get("GERMQUANT_NAS_NAME", "")
+NAS_IP = os.environ.get("GERMQUANT_NAS_HOST", "")
+OUTDIR = r"<work dir>/coloc_analysis/staging"
 CACHE = os.path.join(OUTDIR, "cache")
 os.makedirs(CACHE, exist_ok=True)
 
@@ -68,7 +70,9 @@ def find_nd2(iid, csv_path):
         if os.path.exists(p):
             return p
     fp = str(pd.read_csv(csv_path, nrows=1)["file_path"].iloc[0])
-    fp = fp.replace(chr(92) * 2 + "bmb-ckc-nas", "//" + NAS_IP).replace(chr(92), "/")
+    if NAS_NAME and NAS_IP:
+        fp = fp.replace(chr(92) * 2 + NAS_NAME, "//" + NAS_IP)
+    fp = fp.replace(chr(92), "/")
     if os.path.exists(fp):
         return fp
     raise FileNotFoundError(f"nd2 unreachable for {iid} (no E:, no NAS)")

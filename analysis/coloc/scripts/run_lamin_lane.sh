@@ -1,8 +1,8 @@
 #!/bin/bash
 # Lane driver for the lamin-mask batch: runs pc_lamin_worker.py on each image_id passed as an
 # argument, skipping any gonad whose JSON row already exists (resumable after VPN drops).
-PY="C:/Users/ryane/C_elegans_germline_masking_and_spot_counting/.venv/Scripts/python.exe"
-CA="C:/Users/ryane/coloc_analysis"
+PY="<work dir>/C_elegans_germline_masking_and_spot_counting/.venv/Scripts/python.exe"
+CA="<work dir>/coloc_analysis"
 cd "$CA"
 mkdir -p "$CA/pc_lamin_rows"
 for iid in "$@"; do

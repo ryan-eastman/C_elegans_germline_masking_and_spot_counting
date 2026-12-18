@@ -1,6 +1,6 @@
 """Build tests/golden/rad51_split.json, the pre-registered split record (docs/BENCHMARK_PROTOCOL.md).
 
-    python scripts/make_rad51_split.py [--ims-root C:/Users/ryane/n2_rad51_local/imaris]
+    python scripts/make_rad51_split.py [--ims-root <local Imaris folder>]
         [--hash-cache tests/golden/rad51_split.json] [--out tests/golden/rad51_split.json]
         [--no-metadata] [--only TAG [TAG ...] --base tests/golden/rad51_split.json]
 
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -40,13 +41,14 @@ sys.path.insert(0, str(REPO / "src"))
 
 from germquant.validate import benchmark_split as bs  # noqa: E402
 
-DEFAULT_IMS_ROOT = "C:/Users/ryane/n2_rad51_local/imaris"
+DEFAULT_IMS_ROOT = os.environ.get("GERMQUANT_IMS_ROOT")    # the local Imaris folder
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--real-manifest", default=str(REPO / "tests" / "golden" / "real_manifest.json"))
-    ap.add_argument("--ims-root", default=DEFAULT_IMS_ROOT, help="folder holding noHS_ims2/ and HS_ims2/")
+    ap.add_argument("--ims-root", default=DEFAULT_IMS_ROOT, required=DEFAULT_IMS_ROOT is None,
+                    help="folder holding noHS_ims2/ and HS_ims2/ (default: $GERMQUANT_IMS_ROOT)")
     ap.add_argument("--hash-cache", help="earlier split file or {path: {size_bytes, sha256}} JSON to reuse digests from")
     ap.add_argument("--out", default=str(REPO / "tests" / "golden" / "rad51_split.json"))
     ap.add_argument("--registered-on", default=bs.REGISTERED_ON, help="registration date written into the file")

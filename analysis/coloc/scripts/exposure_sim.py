@@ -1,4 +1,4 @@
-"""Does SYP exposure time bias the partition coefficient? (Ryan's concern, 2026-08-24)
+"""Does SYP exposure time bias the partition coefficient? (the project lead's concern, 2026-08-24)
 Exposures are condition-correlated in this dataset (HS mostly 200-300 ms, noHS mostly 90-100 ms on 545).
 A ratio is exposure-invariant only if the additive camera offset is subtracted correctly; any residual
 compresses LOW-exposure gonads toward PC = 1, which would inflate an HS-vs-noHS difference.
@@ -18,8 +18,8 @@ import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import crescent_axis as ca
 import tifffile
@@ -30,8 +30,8 @@ VVOL = float(SP.prod())
 CYTO = 2.5
 SMOOTH_UM, BG_UM, K, VMIN, VMAX, DZ = 0.15, 0.513, 4.48, 0.003, 15.0, 6
 DB = np.arange(0.0, CYTO + 1e-6, 0.25)
-OUT = r"C:/Users/ryane/coloc_analysis/exposure_sim.csv"
-META = pd.read_csv(r"C:/Users/ryane/coloc_analysis/acquisition_metadata.csv")
+OUT = r"<work dir>/coloc_analysis/exposure_sim.csv"
+META = pd.read_csv(r"<work dir>/coloc_analysis/acquisition_metadata.csv")
 TARGETS = [90.0]
 rng = np.random.RandomState(0)
 

@@ -1,4 +1,4 @@
-# CPU pins for the macOS continuous-integration job (.github/workflows/ci.yml: macos-14, Apple Silicon arm64,
+# CPU pins for the macOS continuous-integration job (.github/workflows/ci.yml: macos-15, Apple Silicon arm64,
 # Python 3.11; docs/DESIGN_system_packs.md, gate G1). The same pins as ci-cpu-2026-10.txt (the validated
 # workstation set minus the CUDA-only packages, plus pytest, ruff and laptrack, which mac-arm64-2026-09.txt does
 # not pin), but torch and torchvision come from PyPI: the macOS arm64 wheels there are the CPU and Metal build

@@ -5,8 +5,9 @@ design. Written 2026-10-11 and revised the same day after a completeness critic
 and a verifier.
 "T5" below means this tranche.
 
-Basis, read only: the engine at C:/Users/ryane/germquant_wt_grid (branch feat/spotmax-grid, HEAD 3fcb4b5) and
-the plugin at C:/Users/ryane/napari-germquant (HEAD aced6e4). This document merges three competing designs. It
+Basis, read only (paths on the lab workstation; <home> is its user folder and <golden-dir> its folder of golden
+outputs): the engine at <home>/germquant_wt_grid (branch feat/spotmax-grid, HEAD 3fcb4b5) and the plugin at
+<home>/napari-germquant (HEAD aced6e4). This document merges three competing designs. It
 keeps the risk-first design that both reviews chose, grafts the parts the reviews asked for, and fixes what they
 found wrong. Section 16 lists every change and the reason for it. A completeness critic then checked the draft
 against both repositories; section 17 lists what changed in response. A verifier then checked that revision, and
@@ -31,7 +32,7 @@ section 17.1 lists its fixes.
 The PI wants a modular tool that people outside C. elegans meiosis can use. A user picks a system pack (models
 and presets trained or tuned for their system), runs it codeless in napari or headless with identical numbers,
 and trains on their own data. The first outside systems are cultured cells and yeast, with public datasets as
-benchmark data. The target is a Cell Reports Methods article. Its novelty is the framework (packs, provenance,
+benchmark data. The target is a methods article. Its novelty is the framework (packs, provenance,
 goldens, training loop, time-lapse) plus the in-house components, validated on several systems.
 
 ### 1.2 In scope
@@ -132,6 +133,18 @@ Only then does P0 record and pin the base commit (O1).
 - R2 Inert defaults. Every new key is read with a code default that reproduces today's behaviour. New provenance
   (manifest keys, stage-hash payload keys, done-marker extras, qc flags, table columns) is written only when the
   new feature is active. spot_backend and segment_backend already follow this pattern.
+- Lifted once (2026-12, config hash 84bdda5a5230 -> 421f8fa2a6b5) by the project lead's decision of 2026-12-17
+  (roadmap step 15, the scheduled hash bump; docs/BENCHMARK_PROTOCOL.md, changelog entry 23). R1:
+  config/config.yaml changed its spot settings; the comments of rad51_foci.yaml and live_syp2.yaml were
+  corrected; generic.yaml and the two bench profiles were re-pointed to the frozen
+  config/profiles/spotmax_8666f07.yaml, the previous default, with their settings unchanged, and
+  generic_2d.yaml, which extends generic.yaml, had a comment corrected. R2: the default
+  run now takes the spotmax options chain and can write spots:cutoff_floor_used. 11.2: the synthetic goldens
+  were regenerated. Fence: the moved pins were rewritten, with the old values kept in
+  tests/golden/default_invariants.json, block rebaseline_0_2_0. Every other rule stands. For the 0.2.0 release
+  this means: the scope check (G3) lists these paths and pins and docs/BENCHMARK_PROTOCOL.md (entry 23 appended),
+  and nothing else; in G4 the dry-ice runs must still equal the bc62476 tree, and the RAD-51 runs of the release
+  commit become the new reference tree (docs/RELEASE_CHECK.md, sections 1 and 2).
 - R3 New code in new modules. These keep their statements: segment_nuclei, nuclei._drop_small, the Cellpose 3D
   call, measure_objects, _merge_z_columns, the three TIFF writers, spots_to_image, nd2_reader.read_stack and
   read_nd2_metadata, and bioio_reader._spacing. Where a branch is unavoidable (cellpose_backend, detect_spots, the
@@ -211,7 +224,7 @@ title: "Budding yeast: cells and spots"
 summary: "Whole cells from one transmitted-light plane, spots counted per cell in 3D."
 system: {organism: Saccharomyces cerevisiae, sample: "fixed or live cells", imaging: "widefield or confocal"}
 object_kind: cell                     # nucleus | cell: what one row of the nuclei table is
-maintainer: "Cahoon lab"
+maintainer: "<lab name>"
 licence: MIT                          # of the pack text; model and data licences sit on their cards
 citation: {text: "...", doi: null, cff: CITATION.cff}
 requires: {germquant: ">=0.2.0.dev0,<0.3", extras: [gpu, spots, readers]}
@@ -988,8 +1001,7 @@ check. Each dataset.json records the access date, and licences are checked again
 Verified unless noted.
 - BBBC038 (CC0), https://bbbc.broadinstitute.org/BBBC038: a heterogeneous 2D nuclei stress test.
 - Yeast Image Toolkit (CC BY 4.0), https://yeast-image-toolkit.org/: yeast tracking points with scoring code.
-- idr0063 (CC BY 4.0), https://doi.org/10.17867/10000159: yeast meiotic loci in 3D plus time; C.K. Cahoon is an
-  author.
+- idr0063 (CC BY 4.0), https://doi.org/10.17867/10000159: yeast meiotic loci in 3D plus time.
 - BBBC035 (CC BY 3.0), https://bbbc.broadinstitute.org/BBBC035: synthetic 3D plus time nuclei.
 - LMRG FISH (CC BY 4.0), https://zenodo.org/records/6560910: simulated 3D spots with exact truth.
 - deepBlink (MIT), https://figshare.com/articles/dataset/Datasets/12958037, and U-FISH (MIT),
@@ -1283,14 +1295,14 @@ VPN.
 ### 8.1 Runners: run where the numbers are made
 
 On the workstation the plugin venv has the CPU torch wheel, no SpotMAX, and an editable germquant from
-C:/Users/ryane/germquant_wt_dev. The engine .venv has CUDA torch, SpotMAX and an editable germquant from
-C:/Users/ryane/C_elegans_germline_masking_and_spot_counting. An in-process GUI run of an outside pack in the
+<home>/germquant_wt_dev. The engine .venv has CUDA torch, SpotMAX and an editable germquant from
+<home>/C_elegans_germline_masking_and_spot_counting. An in-process GUI run of an outside pack in the
 plugin venv would fail its spots stage and segment on the CPU. So:
 - A new module, _runner.py, holds EngineRunner with two implementations. SubprocessRunner runs whenever an engine
   interpreter is configured (stored per machine in QSettings). Detection at <checkout>/.venv/Scripts/python.exe or
   <checkout>/.venv/bin/python is only a suggestion: on this workstation the plugin's germquant is an editable
-  install from C:/Users/ryane/germquant_wt_dev, which has no .venv, while the engine .venv lives in
-  C:/Users/ryane/C_elegans_germline_masking_and_spot_counting, so detection would find nothing. On first run the
+  install from <home>/germquant_wt_dev, which has no .venv, while the engine .venv lives in
+  <home>/C_elegans_germline_masking_and_spot_counting, so detection would find nothing. On first run the
   dock therefore asks for the engine interpreter, offering any it detected. InProcessRunner, which calls the api in
   a thread worker, runs only when the user explicitly picks this environment. The dock always says which
   environment and device run.
@@ -1468,7 +1480,7 @@ proves first that today's outputs did not move. Only then do its new tests count
    The comparison must be exact (atol 0), with no added columns, the same file list and the same TIF arrays.
    On its own, regression_diff walks only the golden's files, passes a renumbered label image unless --strict-ids
    is given, and only notes extra images. So t5_gate also checks that both roots hold the same images and, per
-   image, the same file names. The existing comparison against C:/Users/ryane/germquant_golden/8666f07 must also
+   image, the same file names. The existing comparison against <golden-dir>/8666f07 must also
    stay at 0 failing comparisons. These reruns compare outputs with earlier outputs, never with truth, so they
    score nothing on the sealed split.
 3. The fence (section 11.2) is unchanged.
@@ -1581,7 +1593,7 @@ P0 Fence (S). Tests and scripts only; no production code.
   title) and the scope check fire on an edited frozen file; the PR records whether the label and montage digests
   agree across ubuntu, windows and the workstation; the JSON lists 84bdda5a5230 for
   config.yaml and the sentinels 84bdda5a5230 and 37d49f43ac38; the channel-map digests agree between a CRLF and an
-  LF checkout; the baseline exists under C:/Users/ryane/germquant_golden/<base sha>, two of its tags rerun exactly
+  LF checkout; the baseline exists under <golden-dir>/<base sha>, two of its tags rerun exactly
   (a determinism check), and it compares at 0 failing against 8666f07; t5_gate exits 0.
 
 P1 Packs core (L). Sections 3 and 5.1, including the C. elegans pack.
@@ -1645,7 +1657,8 @@ P1 Packs core (L). Sections 3 and 5.1, including the C. elegans pack.
   12. With the engine installed non-editable into another project's environment, `pack list` names the missing
       built-in root and both fixes. `extends: generic.yaml` from outside the checkout then raises instead of
       binding to that project's or the working directory's config/ folder. packs.vendor copies a pack version
-      that then verifies; the Docker image built from the P1 Dockerfile lists the built-in packs (G13).
+      that then verifies; the Docker image built from the P1 Dockerfile lists the built-in packs (G13). (As of
+      0.2.0 the Dockerfile has never been built; docs/HPC.md.)
 
 P2a Projected segmentation and pack knobs (M). Sections 4.1, 4.2, 4.4 to 4.8 for projected runs.
 - Scope: planar.py's projected parts (project_image, the plane selectors including sharpest, segment_planar,
@@ -1948,12 +1961,15 @@ P9 Paper artefacts, deposits and release (L). Sections 1.5, 9 and 10 (paper part
      the developer), the time to first result and every blocking issue.
   4. Every pack version has a zip with its sha256 and a Zenodo DOI, written back into pack.yaml and CITATION.cff
      as a PATCH release.
-  5. Engine v0.2.0 is tagged after G1 to G13 with exact real goldens; plugin 0.2.0 is released with
-     germquant>=0.2,<0.3; the tag commit is an ancestor of main.
+  5. Engine v0.2.0 is tagged after the checks of docs/RELEASE_CHECK.md (G3 and G4 as section 2 says under the
+     lift of R1). G13, the container smoke step, was not run for 0.2.0, because no image of 0.2.0 was built
+     (CHANGELOG.md, Known issues); plugin 0.2.0 is released with germquant>=0.2,<0.3; the tag commit is an
+     ancestor of main.
   6. The engine v0.2.0 and plugin 0.2.0 tags each have a Zenodo DOI; the benchmark deposit has a DOI and carries
      the CC BY attributions; PAPER_REPRODUCE.md holds the key resources table draft and the limitations list.
-  7. pixi.toml and environment.yml are regenerated from the validated pins or removed, and the tutorials use the
-     README's install route (the engine as an editable checkout, the plugin in its own environment).
+  7. pixi.toml and environment.yml are regenerated from the validated pins or removed (0.2.0 removed them), and
+     the tutorials use the README's install route (the engine as an editable checkout, the plugin in its own
+     environment).
 
 ### 12.4 Docs
 
@@ -1978,7 +1994,7 @@ All docs use plain language, Windows and Mac command pairs as in the README, and
    Mitigation: every recipe is a new file; P0 pins every shipped hash and map digest; the scope check refuses the
    edit. Outside packs extend their own frozen pack_base.yaml, so the planned hash bump moves no outside pack hash;
    it moves the C. elegans pack's recipes, which are the frozen files themselves, and user or project files that
-   extend generic.yaml.
+   extend generic.yaml. The one lift of R1 so far (2026-12, the spot default) is recorded in section 2.
 2. Unconditional provenance. A new key in the default stage-hash payload or in _STAGE_TOOLS, a new manifest or
    done-marker key, or a new qc flag on the default path changes every default sub-hash, makes `batch --resume`
    reprocess everything and moves the qc_flags golden column. Mitigation: conditional keys only, pinned by P0
@@ -2108,7 +2124,8 @@ For the PI:
 - O12. Which outside system leads the paper, yeast or cultured cells? Can a collaborating lab supply 20 to 30
   Rad52 yeast volumes and 20 to 30 RAD51 cultured-cell volumes, each with two annotators? No public set has point
   truth for either, and such a set would also show the training loop.
-- O13. Is C.K. Cahoon on idr0063 our PI? It is the only public yeast meiosis 3D plus time spot set.
+- O13. A question about the idr0063 set, the only public yeast meiosis 3D plus time spot set (its text is left out
+  of the public copy).
 - O14. May we request permissions: the Cell Tracking Challenge organisers; the YeaZ authors (a licence for weights
   and training data, and permission to mirror the weights); the YeastMate authors?
 - O15. Should the 19 C. elegans COSA-1 volumes in S-BIAD3750 (three annotators) become an external worm benchmark
@@ -2132,11 +2149,9 @@ For the PI:
   not write the code does the timed session (P8, P9)?
 
 Answered 2026-10-23, for Train B (milestone M2: P2b, P2c, P5, P5b and P6). The Train B plan
-(C:/Users/ryane/germquant_golden/t5_train_b/PLAN.md, section 7) put its questions Q1 to Q6 to the project lead, and
-its PI questions A to C to him as well, under "For you or Cahoon"; each came with the recommendation yes. His reply,
-at 2026-10-23 17:36 MDT (23:36 UTC), verbatim: "Yes to all. I will have to get the spo-11 info from her on Monday
-she is gone." The second sentence concerns another task (the RAD-51 spo-11 test). So every recommended answer
-holds, and Train B proceeds on the plan as written:
+(<golden-dir>/t5_train_b/PLAN.md, section 7; not in the repository) put its questions Q1 to Q6 and its PI
+questions A to C to the project lead, each with the recommendation yes. Every recommended answer was accepted, so
+Train B proceeds on the plan as written:
 - Q1, the time-lapse code: yes. While feat/flow-prior-linking is open, Train B edits nothing in
   src/germquant/timelapse/ or docs/TIMELAPSE.md. In this release single-plane and labels_from time series are
   refused with a clear message, post-stages are refused for time series, a project's sample sheet does not apply to
@@ -2210,7 +2225,7 @@ same label in its own commit.
 
 Decisions and contract changes after 2026-10-23 (Train B). The plan's integration agent took decisions D43 to D59
 after the answers above and kept the plan's interface contract (its section 9; the record of each change, with its
-date and the units it concerns, is its section 9.4); the files are in C:/Users/ryane/germquant_golden/t5_train_b/
+date and the units it concerns, is its section 9.4); the files, not in the repository, are in <golden-dir>/t5_train_b/
 (PLAN.md, handoff/T5B-INT_decisions.md). Two of the plan's own decisions are listed first, because docs/LABELS.md
 cites them here with T5B-0's D13 and D14:
 - D12 (4.11): labels runs (segmentation.nuclei.labels_from set) skip model resolution and the pin check and record
@@ -2321,7 +2336,7 @@ The interface contract's changes (plan section 9.4, numbered as there):
   CellposeModel(gpu=True), whose default depends on the Cellpose version installed at training time. The file dates
   point to cpsam_v2 (section 3.11), and P1's state-dict comparison tests it before the card is written.
 - e. The workstation's plugin venv and engine .venv run germquant from two different checkouts
-  (C:/Users/ryane/germquant_wt_dev and C:/Users/ryane/C_elegans_germline_masking_and_spot_counting), and neither
+  (<home>/germquant_wt_dev and <home>/C_elegans_germline_masking_and_spot_counting), and neither
   is the newest one. Until O2 is settled, a GUI run and a CLI run may not even use the same code. The plugin's
   runner therefore asks for the engine interpreter and checks its version and git sha (section 8.1).
 - f. A role whose name does not match binds by its index fallback with only an advisory flag, and an unresolved

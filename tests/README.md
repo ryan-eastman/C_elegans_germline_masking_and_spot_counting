@@ -38,10 +38,14 @@ gonads are built inside the fixtures.
   is opt-in (below): a real training run of a randomly initialised Cellpose-SAM network.
 - `test_golden.py`: the numeric gate. `test_synthetic_golden` runs the same two synthetic gonads
   with the classical nucleus segmenter and SpotMAX and compares every output table cell for cell
-  with the references under `golden/synthetic/` and `golden/synthetic_4ch/`. A `config_hash.txt`
-  sentinel next to each reference pins the text of `config/config.yaml` and the channel map, so an
-  edit to either fails the test even when no number moved. The output schema is append-only: a new
-  column is allowed, a renamed, removed or reordered column is not. `test_real_golden` is the opt-in
+  with the references under `golden/synthetic/` and `golden/synthetic_4ch/`. Two more cases run the
+  same gonads with `config/profiles/spotmax_8666f07.yaml`, the previous default, against
+  `golden/synthetic_spotmax_8666f07/` and `golden/synthetic_4ch_spotmax_8666f07/`: the tables of
+  `golden/synthetic/` and `golden/synthetic_4ch/` at commit 68768d2, copied byte for byte and never
+  regenerated. A `config_hash.txt` sentinel next to each reference pins the text of the case's
+  config and the channel map, so an edit to either fails the test even when no number moved. The
+  output schema is append-only: a new column is allowed, a renamed, removed or reordered column is
+  not. `test_real_golden` is the opt-in
   real-data comparison (see the environment variables below). The goldens were produced on the
   workstation (Windows, the pinned `constraints/desktop-2026-09.txt` environment) and are checked
   with `check_exact=True`.
@@ -57,7 +61,12 @@ gonads are built inside the fixtures.
   run wrote (segment hash computed as `cli._batch` computes it) and a marker as the base writes it,
   and the legacy single-plane behaviour. A failing pin means today's behaviour moved: fix the code, not
   the JSON. A new recipe file arrives with its own pin; existing pins never change, and
-  `scripts/t5_scope_check.py` fails a diff that changes or removes one.
+  `scripts/t5_scope_check.py` fails a diff that changes or removes one. The one exception is the
+  spot default switch of 2026-12 (config hash 84bdda5a5230 -> 421f8fa2a6b5), approved once by the
+  project lead: the moved pins were rewritten and their old values kept in the block
+  `rebaseline_0_2_0`, and the fence checks with them that `spotmax_8666f07.yaml` gives the previous
+  settings, stage hashes and runs, and that the two README overlays give the previous `rad51_foci`
+  and `n2_sc` stage hashes.
 - `test_t5_scripts.py`: `scripts/t5_scope_check.py` on throwaway git repositories (a frozen file
   edited, deleted or renamed fails; a new file in a frozen folder passes; the sealed benchmark folder
   takes no new file; a recorded base that has diverged from main charges only the branch's own
@@ -217,7 +226,8 @@ gonads are built inside the fixtures.
   `test_bench_detector.py`, one trial record per parameter set, the same scores and detections as
   `bench_detector.py`, the process pool, the budget guard, the top-K selection for val and the test
   guard. `config/profiles/bench_log_tuned.yaml` and `bench_spotmax_tuned.yaml` load, extend
-  `config/config.yaml` and change only `spots:` keys.
+  `config/profiles/spotmax_8666f07.yaml` (the default they were selected against) and change only
+  `spots:` keys.
 
 - The system packs (`docs/PACKS.md`, tranche 5 package P1), on the test pack in
   `fixtures/packs/test_pack` (a classical recipe that runs anywhere, and a Cellpose recipe with a 64-byte
@@ -341,10 +351,15 @@ Opt-ins driven by environment variables rather than markers:
 - `GERMQUANT_TRAIN_CARD_BASE=cpsam_v2@0f1cc3f7` (with `GERMQUANT_MODELS` pointing at a store that holds that blob):
   `test_train_curve.py::test_card_with_a_real_pack_base` writes a model card with a real pack base; the Cellpose
   seams stay replaced, so nothing trains.
+- `GERMQUANT_COLOC_STAGING=<folder of the August per-gonad staging tables>`:
+  `test_staging.py::test_ported_geometry_reproduces_the_august_zone_tables` compares the ported zone geometry
+  with those tables; it skips when the variable is unset or the tables are not there.
+- `GERMQUANT_GOLDEN_DIR=<golden-dir>`: `test_rad51_additions.py::test_the_decisions_on_the_real_truth_files`
+  reads the entry-9 truth files and 4.4 table under it; it skips when the variable is unset or they are missing.
 
 Other automatic skips: the extended-path check in `test_fsutil.py` runs only on Windows, its
 POSIX twin only elsewhere, `test_staging.py` skips its comparison with the August staging tables
-when they are not on the machine, and `test_benchmark_split.py` skips the check that the 24
+when `GERMQUANT_COLOC_STAGING` does not point at them, and `test_benchmark_split.py` skips the check that the 24
 registered `.nd2` and `.ims` files exist with their registered sizes when the N2 RAD-51 data is not
 on the machine, as `test_rad51_additions.py` does for the 12 files of the additions.
 
@@ -385,9 +400,9 @@ works without installing ruff). The rule set is written out in `pyproject.toml` 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main` and to `feat/**` branches, on pull requests
-and on demand (the "Run workflow" button). Four jobs, with Python 3.11: `ubuntu-latest`, `macos-15` (Apple
-Silicon; `macos-14` until 2026-10-30, as GitHub retires the macOS 14 images on 2026-11-02) and `windows-latest`
-twice, as shards 0 and 1, because one Windows job took 15.4 minutes against the 15-minute budget of gate G1:
+and on demand (the "Run workflow" button). Four jobs, with Python 3.11: `ubuntu-24.04` (named by its version, so
+the runner image changes only through a commit), `macos-15` (Apple Silicon) and `windows-latest` twice, as shards
+0 and 1, because one Windows job took 15.4 minutes against the 15-minute budget of gate G1:
 
 1. `uv` installs torch and torchvision as CPU wheels from the PyTorch CPU index (on macOS, the arm64
    wheels from PyPI, the CPU and Metal build), then germquant with the `gpu`, `spots`, `sc`, `dev` and
@@ -426,19 +441,19 @@ channel-map files with the machine's locale codec, so the `config_hash` (and the
 came out differently in UTF-8 mode, on Linux and on macOS than on the workstation (cp1252). The
 codec is now pinned to the workstation's (`fsutil.CONFIG_TEXT_ENCODING`), and the golden tests pass
 with and without `PYTHONUTF8=1`. Outputs made before the pin on a Mac, on Linux or in UTF-8 mode carry the
-other hash for the same file (config.yaml: d20d4321faad instead of 84bdda5a5230); treat them as a different config version.
+other hash for the same file (config.yaml at commit 68768d2: d20d4321faad instead of
+84bdda5a5230); treat them as a different config version.
 
 What CI does and does not prove: it shows that a clean machine can install the pinned environment
 and that the numbers are reproduced exactly on it. The references were made on the workstation, so
 a last-digit difference on another CPU or operating system would surface as a golden failure. That
 is a finding, not noise: first check whether a pin moved, then decide whether the difference is a
-platform effect that deserves a documented tolerance. Until the first green run on `ubuntu-latest`,
-Linux is unrehearsed: the install was resolved for Linux with `uv pip compile`, but the suite itself
-has only been run on Windows.
+platform effect that deserves a documented tolerance. CI runs the suite on Ubuntu 24.04, Windows and
+macOS 15; no install on a Linux desktop has been rehearsed.
 
 ## The real golden image sets
 
-Two sets of real gonads are frozen under `C:/Users/ryane/germquant_golden/8666f07/` (tags in
+Two sets of real gonads are frozen under `<golden-dir>/8666f07/` (tags in
 `tests/golden/real_manifest.json`):
 
 * `n2dryice_*` (7 gonads plus 4 stride-4 variants): the 4-channel N2 set of 2026-06-25 (DAPI, SYP-3, PGL-1,

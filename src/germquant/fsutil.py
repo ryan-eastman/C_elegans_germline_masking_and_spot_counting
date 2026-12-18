@@ -19,10 +19,11 @@ from pathlib import Path
 # table and every run manifest carries hashes made that way, so the codec is pinned here rather
 # than left to the locale: Linux, macOS and Python's UTF-8 mode now produce the workstation's hash
 # instead of their own. The flip side: outputs made before this pin on a Mac, on Linux or in Python's UTF-8
-# mode carry the other hash for the same file (config.yaml: d20d4321faad instead of the workstation's 84bdda5a5230);
-# treat them as a different config version when comparing tables or resuming a batch. Switching this to "utf-8" is the right long-term choice, but it changes every
-# config_hash (and with it the resume bookkeeping of existing batch outputs), so do it only as a
-# deliberate provenance step: regenerate tests/golden/*/config_hash.txt and note it in the roadmap.
+# mode carry the other hash for the same file (config.yaml at commit 68768d2: d20d4321faad instead of the
+# workstation's 84bdda5a5230); treat them as a different config version when comparing tables or resuming
+# a batch. Switching this to "utf-8" is the right long-term choice, but it changes every config_hash
+# (and with it the resume bookkeeping of existing batch outputs), so do it only as a deliberate
+# provenance step: regenerate tests/golden/*/config_hash.txt and note it in the roadmap.
 CONFIG_TEXT_ENCODING = "cp1252"
 
 

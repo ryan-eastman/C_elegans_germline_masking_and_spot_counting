@@ -1,4 +1,4 @@
-"""Mask audit for one gonad (Ryan, 2026-08-24, after seeing the single-plane QC overlay).
+"""Mask audit for one gonad (project lead, 2026-08-24, after seeing the single-plane QC overlay).
 Two independent questions about the nuclei that feed the partition coefficient:
   1. MISSED: lamin rings with no DAPI/Cellpose label at ANY depth. Nuclei are found from the LMN-1
      channel alone (ring -> filled interior, 3D components, 5-150 um3) and each is scored by the fraction
@@ -19,12 +19,12 @@ from scipy import ndimage as ndi
 from skimage.filters import threshold_otsu
 from skimage.morphology import disk
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import pc_lamin_worker as W
 
-OUT = r"C:/Users/ryane/coloc_analysis/mask_audit"
+OUT = r"<work dir>/coloc_analysis/mask_audit"
 os.makedirs(OUT, exist_ok=True)
 SP = chload.SP
 VVOL = float(SP.prod())

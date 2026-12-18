@@ -56,42 +56,69 @@ germline:
                                #   distal tip — is kept, while separate gut/debris clusters are dropped)
   size_frac: 0.10              # multi_cc only: keep secondary components >= this fraction of the largest
 
-# SpotMAX spot counting (RAD-51 etc.). This is the PI's pipeline: segment -> spots -> Imaris.
-# Replaces the v1 blob_log `foci` module (which UNDER-detected vs the Cahoon Fig5 reference).
-# Detects only peaks ABOVE local background inside each nucleus mask; every spot is tagged with
-# its spot-vs-background effect size so counts can be CALIBRATED against Imaris ground truth.
-# Headless (no GUI/prompt). Validated chain: scripts/smoke_spotmax.py + scripts/test_spots_module.py.
+# Spot counting (RAD-51 foci) with SpotMAX: peaks above the local background inside each nucleus
+# mask, every spot tagged with its spot-vs-background effect size. Headless (no GUI, no prompt).
+#
+# This default differs from the previous one (config hash 84bdda5a5230, the recipe that the RAD-51
+# benchmark scored as "SpotMAX deployed") in three settings: effect_size_min 0.0 (was 3.0),
+# spot_radius_z_um 0.6 (was absent: the z radius was spot_radius_um, 0.3 um) and the cutoff floor
+# (cutoff_floor_contrast 1.0, cutoff_fallback_contrast 3.0; was absent: no floor). How they were
+# chosen (docs/BENCHMARK_PROTOCOL.md, changelog entry 23):
+# - effect_size_min 0.0 with spot_radius_z_um 0.6 did NOT pass the selection rule that a tuning on
+#   the benchmark's training gonads had frozen in advance; its verdict for SpotMAX was "no change".
+#   The project lead adopted the pair by judgment of the pictures, after a second look at the two
+#   validation gonads. Both values lie outside the grid that the benchmark protocol registered for
+#   re-tuning SpotMAX. docs/SPOTMAX_VALIDATION.md found effect_size_min 3.0 a knife-edge, with lower
+#   minima over-counting on its gonads (at the old z radius). No public evidence supports the pair.
+# - The floor was designed after floods were seen on lab images, a kind of failure already known
+#   from a public test row of the benchmark (a test gonad on which the spot detector floods;
+#   protocol section 3 and changelog entry 21). No file of a test gonad was used to set it.
+# - The switch came after the benchmark's one-time test and outside the protocol's decision rules,
+#   which kept the previous default. This default has no test result, and none can be computed on
+#   the benchmark's four test gonads (SpotMAX has used its test scorings there). Any agreement on
+#   the training or validation gonads, or on the images it was chosen on, is in-sample.
+# - Known weak spots in the lab's own checks: over-counting in crowded nuclei (heat-shocked males),
+#   under-counting on the pictures of one imaging session, and haze that leaves the automatic cutoff
+#   normal, which the floor does not catch. Compare a few gonads with hand counts before quoting
+#   absolute numbers.
+# The previous default is one flag away for this recipe only: --profile spotmax_8666f07 (a frozen
+# copy). For the rad51_foci and n2_sc profiles see README.md, "Before you trust the numbers".
 spots:
   enabled: true
-  channel: foci                # RAD-51 here (same channel role as the old blob_log foci)
-  spot_radius_um: 0.3          # expected spot radius -> detection footprint (px = radius / voxel)
-  gauss_sigma_um: 0.08         # light pre-smoothing (~1 px at this voxel size)
-  # semantic-segmentation threshold (where spots can be). CROSS-VALIDATED across 6 N2 gonads w/
-  # Imaris GT: otsu is UNSTABLE per-image (starved HERM_002 -> 1.0/nuc, flooded MALE_002 -> 130/nuc;
-  # pooled CCC 0.04). threshold_triangle is robust (recovers starved gonads, controls floods); paired
-  # with effect_size_min below it gives pooled CCC 0.48, bias +0.4, all 6 gonads within ~1.5 of coloc.
-  # (scripts/cv_detect.py: otsu/li/triangle x effect_size_min sweep.) 'li' over-floods.
+  channel: foci                # the channel role counted (RAD-51 in the N2 channel map)
+  spot_radius_um: 0.3          # xy radius of a spot: detection footprint in px = radius / voxel
+  spot_radius_z_um: 0.6        # z radius of a spot: radii (rz, r, r) / voxel, in planes from each
+                               #   file's recorded z step (a stack whose real step differs from its
+                               #   record gets another z radius). Absent, the z radius is
+                               #   spot_radius_um (the previous default)
+  gauss_sigma_um: 0.08         # light pre-smoothing (about 1 px at this voxel size)
+  # where spots can be: one automatic cutoff per picture. threshold_triangle is steadier from
+  # gonad to gonad than threshold_otsu (scripts/cv_detect.py compares the methods)
   thresholding_method: threshold_triangle
-  # z-axis spot-splitting fix: the confocal axial PSF (~0.6-0.8um) is far wider than the z spot
-  # radius, so SpotMAX detects one RAD-51 focus as 2-3 stacked peaks at the SAME (x,y) voxel. Merge
-  # peaks sharing an (x,y) voxel within z_merge_gap_um (keep brightest). Validated vs Imaris on
-  # 20251105_N2_HERM_001: 2033 -> ~1269 spots ~= Imaris's 1222. Without it we over-count ~1.6x.
+  # a floor under that cutoff (spots/cutoff_floor.py, docs/BACKENDS.md): where the automatic cutoff
+  # lies below cutoff_floor_contrast times the nuclei's median signal above the camera offset (a
+  # hazy or noisy picture that would flood), the cutoff is set to cutoff_fallback_contrast times
+  # that signal (above the offset) and the image gets the QC flag spots:cutoff_floor_used=<contrast>.
+  # Every other picture keeps its automatic cutoff to the bit. To switch the floor off, set BOTH
+  # keys to null (a fallback without a floor is refused).
+  cutoff_floor_contrast: 1.0
+  cutoff_fallback_contrast: 3.0
+  # z-split merge: SpotMAX can find one focus as 2-3 peaks stacked at the same (x, y) voxel (the
+  # axial blur is longer than the lateral one). Peaks sharing an (x, y) voxel within
+  # z_merge_gap_um are merged, the brightest kept, unless the z profile between them dips below
+  # z_merge_valley_frac times the dimmer peak (a real valley means two foci). Both values were set
+  # at the old z radius (0.3 um) and were not re-tuned for 0.6.
   merge_z_columns: true
-  z_merge_gap_um: 0.8          # ~ axial PSF; peaks farther apart in z stay as distinct foci
-  z_merge_valley_frac: 0.8     # merge stacked peaks only if the z-dip between them stays above this
-                               #   * the dimmer peak (no real valley = one PSF focus). A true valley
-                               #   keeps them separate, so dense pachytene nuclei aren't over-merged.
+  z_merge_gap_um: 0.8          # about the axial blur; peaks farther apart in z stay distinct
+  z_merge_valley_frac: 0.8
   effect_size_metric: spot_vs_backgr_effect_size_glass
   max_spot_candidates: 30000   # FLOOD GUARD: cap candidate peaks before the (O(n), CPU-bound)
-                               #   feature step so an artefact/over-bright image can't wedge the run
-                               #   for hours (a syp-2 mutant gonad did exactly that). A real count is
-                               #   far below this; hitting the cap = flooded image, count is a floor.
-  effect_size_min: 3.0         # CROSS-VALIDATED noise filter. With threshold_triangle, es_min=3.0
-                               #   maximised pooled cross-gonad CCC (0.48, bias +0.4) over the 6 N2
-                               #   gonads; es=2 over-counts (bias +5), es>=4 under-counts. Removes the
-                               #   low-effect noise that the more-sensitive triangle threshold admits.
-                               #   NB: tuned on 20251105 N2 no-HS only — re-CV before trusting on
-                               #   HS / other genotypes (scripts/cv_detect.py + cv_sweep.py).
+                               #   feature step, so an artefact or over-bright image cannot stall
+                               #   the run for hours. A real count is far below this; hitting the
+                               #   cap means a flooded image, whose count is a floor.
+  effect_size_min: 0.0         # no effect-size filter: every detected spot is kept, with its
+                               #   effect_size column for filtering afterwards (the previous
+                               #   default dropped spots below 3.0)
 
 # -----------------------------------------------------------------------------------------------
 # PGL-1 (p-granule) surfacing + SYP<->PGL-1 colocalization. Only runs when the channel map resolves

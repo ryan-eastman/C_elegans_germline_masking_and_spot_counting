@@ -3,9 +3,9 @@ name, in --ndir) and the xlsx (in --xdir matching --xlsx-glob) whose nucleus (Su
 the .ims surface count. Count-matching within the HERM/MALE group avoids ambiguous filename mappings;
 cv_analyze further checks the pairing by surface POSITION.
 
-  python scripts/build_cv_manifest.py --ndir "E:/Madeleine/N2/20251105_N2_HS" \
-      --xdir "E:/Madeleine/202511_imaris_export_het_mutants_Crest" \
-      --results results_cv_hs --xlsx-glob "20251105_N2_hs_*.xlsx" --out cv_manifest_hs.json
+  python scripts/build_cv_manifest.py --ndir "<image folder>" \
+      --xdir "<Imaris export folder>" \
+      --results results_cv_hs --xlsx-glob "<set prefix>_*.xlsx" --out cv_manifest_hs.json
 """
 import argparse
 import glob

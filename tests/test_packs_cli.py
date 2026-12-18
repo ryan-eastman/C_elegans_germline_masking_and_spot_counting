@@ -33,7 +33,8 @@ def test_pack_commands_end_to_end(pack_env, monkeypatch, tmp_path, capsys):  # n
     use_fixture_packs(monkeypatch)
     assert cli.main(["pack", "list"]) == 0
     out = capsys.readouterr().out
-    assert "test_pack 0.1.0" in out and "celegans_germline 0.1.0" in out and "recipes: basic*, with_model" in out
+    assert "test_pack 0.1.0" in out and "celegans_germline 0.2.0" in out
+    assert "recipes: basic*, with_model" in out
     assert cli.main(["pack", "list", "--json", "--all"]) == 0
     listing = json.loads(capsys.readouterr().out)
     assert listing["builtin_root_found"] and listing["version"]["germquant"]

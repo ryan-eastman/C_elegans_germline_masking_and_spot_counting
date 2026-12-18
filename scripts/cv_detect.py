@@ -20,7 +20,9 @@ from scripts.cv_analyze import _ccc, _greedy
 
 _ap = argparse.ArgumentParser()
 _ap.add_argument("--manifest", default="cv_manifest.json")
-_ap.add_argument("--ndir", default=r"E:\Madeleine\N2\20251105_N2_noHS", help="folder with the .nd2 files")
+_ap.add_argument("--ndir", default=os.environ.get("GERMQUANT_ND2_DIR"),
+                 required=os.environ.get("GERMQUANT_ND2_DIR") is None,
+                 help="folder with the .nd2 files (default: $GERMQUANT_ND2_DIR)")
 _ap.add_argument("--out", default="results_cv_detect")
 _args = _ap.parse_args()
 

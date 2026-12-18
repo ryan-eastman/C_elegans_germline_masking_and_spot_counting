@@ -16,23 +16,35 @@ opened a terminal. Unfamiliar words are explained in "Words you might not know" 
 
 ## Which computer, and how the commands are written
 
-The program runs on two kinds of machine:
+The program runs on three kinds of computer:
 
-- The lab workstation: Windows, with an NVIDIA graphics card. Already set up. Fastest.
+- Windows or Linux with an NVIDIA graphics card (RTX 30, 40 or 50 series). Fastest. It was developed
+  and checked on a Windows computer with an RTX 5090; "the workstation" on this page means a computer
+  of this kind.
 - An Apple Silicon Mac (M1, M2, M3 or M4 chip): uses the Mac's own graphics chip for the slow part.
-  Setting one up takes roughly twenty minutes plus download time (see "Setting up a Mac" near the
-  end). It is slower than the workstation, so use it for a few images at a time and send big
-  batches to the workstation or the cluster.
+  It is slower than an NVIDIA computer, so use it for a few images at a time and send big batches
+  to an NVIDIA computer or a cluster.
+- Any other computer, without a usable graphics card: everything runs on the processor. The automated
+  tests run this way; a full-size image has not been timed, and the nucleus step is expected to take
+  many hours per image (see "No NVIDIA graphics card (CPU only)").
 
-The Mac version has been checked with automated tests but has not yet been run on a real Mac. The
-Mac times on this page are estimates, not measurements. If you are the first person to run it on a
-Mac, run the `check-gpu` command from the set-up section, then one image, and tell Ryan how long it
-took and whether anything on this page was wrong.
+Each needs a one-time set-up, described near the end of this page ("Setting up a Windows computer",
+"Setting up a Linux computer", "Setting up a Mac"). Setting one up should take roughly twenty minutes
+plus download time (an estimate; no set-up has been timed).
 
-Every command in this guide is shown twice, once for each machine. They differ only in how the
-program is called and how paths are written:
+The Mac version has been checked with automated tests but has no recorded run on a real Mac. The
+Mac times on this page are estimates, not measurements. If you run it on a Mac, run the `check-gpu`
+command from the set-up section, then one image, and report how long it took and whether anything on
+this page was wrong as an issue at
+https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting/issues.
 
-| | Windows (workstation) | Mac |
+Every command in this guide is shown twice, once for Windows and once for a Mac. They differ only in
+how the program is called and how paths are written. On Linux, type the Mac line in a terminal; Linux
+paths start with `/home/you/` instead of `/Users/you/`, and there is no point-and-click file.
+
+The differences:
+
+| | Windows | Mac (and Linux) |
 |---|---|---|
 | Where you type | PowerShell (a blue window) | Terminal (a white window) |
 | The program | `.venv\Scripts\germquant.exe` | `.venv/bin/germquant` |
@@ -49,14 +61,14 @@ Wherever this page says `you` in a path, it means your own user name on that com
 
 Some sections below, the list in "All the commands" near the end and the pages in `docs/` show a command
 only once, as `germquant ...`, not once per machine. When you type one, put `.venv\Scripts\germquant.exe`
-in place of `germquant` on Windows, or `.venv/bin/germquant` on a Mac, in the program's folder (step 2 of
-"Running from a terminal").
+in place of `germquant` on Windows, or `.venv/bin/germquant` on a Mac or Linux, in the program's folder (step 2
+of "Running from a terminal").
 
 ## The short version: one image, drag and drop
 
 Copy the image to your own computer first (the Desktop or an images folder). The results folder is
-created next to the image, which does not work on the lab NAS share for most accounts and is slow
-over the network.
+created next to the image, which often fails on a shared network drive (most accounts may not write
+there) and is slow over the network.
 
 Windows:
 
@@ -91,12 +103,14 @@ something goes wrong.
 
 ## What you need
 
-- A set-up computer: the lab workstation, or a Mac set up as described at the end of this page.
+- A set-up computer: Windows or Linux with an NVIDIA graphics card, or a Mac, set up as described
+  near the end of this page. A computer without a graphics card works too, but slowly.
 - A copy of the per-gonad `.nd2` file on that computer. A whole-slide overview scan is not an
   input, whatever its name. The program checks the file header first: when it finds one plane of
   20 megapixels or more where it expects a z-stack, the run stops at once and says so (the message
   starts with `REFUSED`; see "If something breaks"). Use the individual gonad files.
-- Time. About 20 minutes per image on the workstation, longer on a Mac. The computer does the
+- Time. About 20 minutes per image with an RTX 5090, longer on a Mac or a slower card, and many
+  hours on the processor alone. The computer does the
   work; you wait. Do not start Imaris or another heavy program on the same machine while it runs
   (they compete for the graphics memory).
 
@@ -111,6 +125,7 @@ every command the program has, one line each.
    - Windows: click the Start menu, type `PowerShell`, click "Windows PowerShell". A blue window
      opens.
    - Mac: press Command and Space, type `Terminal`, press Return. A white window opens.
+   - Linux: open your desktop's terminal application.
 2. Go to the program's folder: type `cd`, then a space, then drag the program's folder from File
    Explorer (or Finder) into the window, then press Enter. The line will look like one of these:
 
@@ -122,8 +137,8 @@ every command the program has, one line each.
    ```
    cd /Users/you/C_elegans_germline_masking_and_spot_counting
    ```
-   On the workstation the folder is `C:\Users\ryane\C_elegans_germline_masking_and_spot_counting`.
-   If the code was downloaded as a ZIP, the folder name ends in `-main` unless someone renamed it.
+   The folder is the one the set-up cloned the code into (step 3 of the set-up for your computer).
+   If the code came as a ZIP, the folder name ends in the version or `-main` unless someone renamed it.
 3. Run one image. Copy the line for your machine, replace the two placeholder paths with yours
    (delete the placeholder and drag the file or folder in, as described at the top), press Enter.
 
@@ -251,7 +266,10 @@ spots:
       expected_from_germ_cell: true   # 6 per oocyte, 5 per spermatocyte, reported next to the mean
 ```
 
-Detection parameters default to the `spots` block and can be overridden per instance.
+Detection parameters default to the `spots` block and can be overridden per instance. From config hash
+421f8fa2a6b5 that block sets `effect_size_min` 0.0, `spot_radius_z_um` 0.6 and the cutoff floor, settings
+adopted on RAD-51 only, and an instance inherits them; an instance that wants the previous values sets
+them itself (`docs/BACKENDS.md`).
 
 ### Choosing what to measure (profiles)
 
@@ -260,12 +278,13 @@ Instead of `--config config/config.yaml` you can name a profile with `--profile`
 | Profile | What it runs |
 |---|---|
 | `rad51_foci` | nuclei, germline, gonad axis, RAD-51 foci (no PGL-1 or colocalization) |
+| `spotmax_8666f07` | the previous default (config hash 84bdda5a5230 up to commit 68768d2; runs with this profile record config hash 973ea460c133, because the hash is taken over the file text) with every setting as it was: effect-size filter 3.0, z radius equal to the xy radius, no cutoff floor; the recipe the RAD-51 benchmark scored as "SpotMAX deployed" (see "Before you trust the numbers") |
 | `segmentation_only` | nuclei, germline and gonad axis only, no spots or colocalization (for Imaris surfaces) |
 | `n2_sc` | adds the SC tracer for fragmentation (see `docs/SC_TRACING.md`) |
 | `ccw77_partition` | the SYP-3 / PGL-1 partition analysis: lamin envelopes, hand-traced staging, the Imaris-calibrated granule recipe, on top of `config/config_ccw77.yaml` |
 | `generic` | samples that are not a worm germline (cultured cells, yeast, sections): nuclei with the stock Cellpose model and puncta per nucleus, every worm stage off (see `docs/GENERIC_PROFILE.md`) |
 | `live_syp2` | live GFP::SYP-2 time-lapse series with no DNA stain: nuclei segmented on the GFP channel (`segmentation.nuclei.channel: central_element`), germline, axis and signal QC per timepoint, the fixed-image stains off; run with `--t all` (see "Time-lapse movies" below and `docs/TIMELAPSE.md`, which also has the training loop for a GFP nucleus model) |
-| `bench_log_tuned`, `bench_spotmax_tuned` | benchmark development profiles, not validated recipes: the experimental `log` spot backend and SpotMAX with the spot parameters chosen on the RAD-51 benchmark's train and val gonads (`docs/BENCHMARK.md`, "Tuning on train and val"); everything else as `config/config.yaml` |
+| `bench_log_tuned`, `bench_spotmax_tuned` | benchmark development profiles, not validated recipes: the experimental `log` spot backend and SpotMAX with the spot parameters chosen on the RAD-51 benchmark's train and val gonads (`docs/BENCHMARK.md`, "Tuning on train and val"); everything else as `spotmax_8666f07` |
 
 Windows:
 ```
@@ -281,7 +300,7 @@ config. Every optional stage can also be switched off on the command line with `
 (`--no-spots`, `--no-coloc`, `--no-granule`, `--no-axis`, `--no-germline`, `--no-envelope`,
 `--no-staging`, `--no-partition`, and so on). The staging stage has to run before the partition
 zones or a late-pachytene spot mean can exist. The `alpine` and `slurm` folders in
-`config/profiles/` are cluster job settings, not names for `--profile`.
+`config/profiles/` are untested example job settings for a SLURM cluster, not names for `--profile`.
 
 ### Samples that are not a worm germline
 
@@ -353,7 +372,7 @@ cluster are the same folder, and they write the same files.
 Without typing commands: in napari, the Project dock of the germquant plugin (napari-germquant 0.2) makes a
 project from a pack, adds the images, sets the channel roles and the recipe's parameters, runs the images and
 shows which are done, stale or failed. It runs the engine's own commands, below, so its numbers are those of a
-terminal run.
+terminal run. The plugin has its own repository and install guide: https://github.com/ryan-eastman/napari-germquant
 
 From a terminal (the same commands on Windows and on a Mac, typed as described under "Which computer, and how
 the commands are written"):
@@ -420,10 +439,11 @@ channel the same exposure.
 
 The pipeline was built and validated on Nikon `.nd2` stacks, and those need nothing extra. It can
 also read TIFF and OME-TIFF (`.tif`, `.tiff`, `.ome.tif`), Zeiss `.czi`, Leica `.lif` and OME-Zarr
-(`.zarr`, `.ome.zarr`) through the bioio readers, which are an optional install: with the environment
-active as in the setup sections below, run `uv pip install -e ".[readers]"` from the repository folder
-(or install just `bioio` plus the plugin for your format, for example `uv pip install bioio
-bioio-ome-tiff`; the error message names the one you need). Every format comes out as the
+(`.zarr`, `.ome.zarr`) through the bioio readers, which are an optional install. The TIFF and OME-TIFF
+readers, at pinned versions, come with the optional readers line of the set-up sections below. The
+`.czi`, `.lif` and OME-Zarr plugins are in no pinned set: `uv pip install -e ".[readers]"` from the
+repository folder installs all of them (or install just `bioio` plus the plugin for your format; the error
+message names the one you need). Every format comes out as the
 same stack (channel, z, y, x) with the voxel size in microns and the channel names as the file reports
 them, so the channel map matches by those names, and a file without a readable voxel size is flagged
 `voxel:UNREADABLE_assumed_isotropic_1um` exactly as an `.nd2` would be. One scene per file: a file with
@@ -469,9 +489,10 @@ Mac:
 .venv/bin/germquant check-gpu
 ```
 
-On the workstation it names the NVIDIA card. On a Mac the output should contain the words "Apple
+On a computer with an NVIDIA card it names the card. On a Mac the output should contain the words "Apple
 Silicon GPU via Metal" and a line starting with "OK". If it says "No accelerator", the nucleus
-segmentation will run on the processor and take hours; see "If something breaks".
+segmentation will run on the processor and take hours; see "If something breaks" (on a computer set up
+with the CPU-only route, that message is expected).
 
 ## Which config file to use
 
@@ -523,11 +544,72 @@ result can always be traced back to how it was made.
 
 ### Before you trust the numbers
 
-The spot counts have been checked against Imaris counts for N2 worms, with and without heat shock,
-and they agree to about one spot per nucleus across 4 to 21 foci per nucleus. They have not been
-checked for other genotypes. Before reporting absolute counts on a mutant, count a few gonads in
-Imaris and compare; the detection settings were tuned on N2 and may need re-tuning. The details and
-the caveats are in `docs/SPOTMAX_VALIDATION.md`.
+The default spot counter (`config/config.yaml`, config hash 421f8fa2a6b5) uses settings adopted in December
+2026: no effect-size filter (`spots.effect_size_min` 0.0), a z radius of 0.6 um (`spots.spot_radius_z_um`)
+and a floor under the automatic cutoff for hazy pictures (`spots.cutoff_floor_contrast` 1.0,
+`spots.cutoff_fallback_contrast` 3.0; an image where the floor acted carries the flag
+`spots:cutoff_floor_used`). Read its counts with these facts in mind (`docs/BENCHMARK_PROTOCOL.md`,
+changelog entry 23):
+
+- The effect size and the z radius did not pass the selection rule that the project's own tuning had
+  frozen in advance: its verdict for SpotMAX was no change. The project lead adopted them by judgment of
+  the pictures, after a second look at the benchmark's two validation gonads. Both values lie outside the
+  search that the benchmark protocol registered for re-tuning SpotMAX, and `docs/SPOTMAX_VALIDATION.md`
+  found the old effect-size minimum of 3 a knife-edge, with lower values over-counting on its gonads. No
+  public evidence supports the new pair.
+- The floor was designed after floods were seen on lab images, a kind of failure already known from a
+  public row of the benchmark's test results (protocol section 3 and changelog entry 21).
+- The change is post hoc and outside the RAD-51 benchmark protocol's decision rules: it came after the
+  benchmark's test, and that protocol kept the previous default (protocol entry 23).
+- There is no test result for the new default, and none can be computed on the benchmark's four test
+  gonads: the protocol allows each method family two scorings there, and SpotMAX has used both. Any
+  agreement on the benchmark's training or validation gonads, or on the images the settings were chosen
+  on, is in-sample and not an accuracy estimate.
+- Known weak spots in the lab's own checks: over-counting in crowded nuclei (heat-shocked males),
+  under-counting on the pictures of one imaging session, and haze that leaves the automatic cutoff
+  normal, which the floor does not catch.
+- `docs/SPOTMAX_VALIDATION.md` and the benchmark's test results describe the previous default (config
+  hash 84bdda5a5230), and that test is not independent of it either: its June calibration and its
+  heat-shock check used the four gonads that later became test gonads. No public comparison with Imaris
+  or hand counts exists for a strain other than N2, for either recipe. Before reporting absolute counts,
+  count a few gonads in Imaris and compare.
+
+The previous default: `--profile spotmax_8666f07` runs it in place of `config/config.yaml`, with the same
+settings and the same per-stage hashes; its runs record config hash 973ea460c133, not 84bdda5a5230,
+because the hash is taken over the file text. On the benchmark's eight training and validation gonads,
+the previous default's settings, run on the CPU with the code of commit 68768d2 (0.2.0 changes its spot
+code only in comments and docstrings) and the nuclei of the engine's reference outputs of commit
+bc62476, gave the same spot tables, nucleus tables and label images as those outputs
+(`docs/BENCHMARK.md`, "The previous default"); `--profile spotmax_8666f07` itself was not run on real
+images. In the benchmark documents (`docs/BENCHMARK_PROTOCOL.md`, `docs/FINAL_SCORING.md`,
+`docs/BENCHMARK.md`) "SpotMAX deployed" keeps meaning this recipe (the 8666f07 recipe, config hash
+84bdda5a5230), and so does any earlier registered test that names "SpotMAX deployed". For `rad51_foci`
+or `n2_sc` with the previous counter, save the matching overlay as a .yaml file (anywhere; the bare name
+`spotmax_8666f07.yaml` is found in the checkout's `config/profiles/`) and pass it with `--config`:
+
+`rad51_foci` with the previous counter:
+```
+extends: spotmax_8666f07.yaml
+coloc:
+  enabled: false
+```
+
+`n2_sc` with the previous counter:
+```
+extends: spotmax_8666f07.yaml
+sc:
+  trace:
+    enabled: true
+  min_fragment_length_um: 0.5
+coloc:
+  enabled: false
+```
+
+Default-config results made from commit 8666f07 up to 68768d2 carry `config_hash` 84bdda5a5230 in
+their tables and manifests (d20d4321faad if made on a Mac, on Linux or in UTF-8 mode before the codec
+pin, `tests/README.md`). Tell them apart from 0.2.0 runs by `config_hash` and `git_sha`, not by the
+version string (`pipeline_version`): a copy updated to 0.2.0 keeps writing 0.2.0.dev0 until its install
+is refreshed ("Updating to a new release").
 
 The `in_germline` decision uses SYP signal and spatial connectivity, never the spot count; on 14
 validation gonads the nuclei it kept held about 97 percent of the RAD-51 spots. It can admit sperm
@@ -681,8 +763,9 @@ Open the terminal and go to the program's folder (steps 1 and 2 of "Running from
    nothing extra, but it cannot bridge a timepoint where a nucleus was missed.
 
    Optional: on simulated movies, where every nucleus's identity is known, `--backend laptrack_flow` made
-   the fewest identity mistakes of the methods compared. It needs one more package, installed once in the
-   program's folder:
+   the fewest identity mistakes of the methods compared. It needs one more package, laptrack. The optional
+   readers and tracker line of the set-up sections installs it; otherwise install it once in the program's
+   folder:
 
    Windows:
    ```
@@ -822,7 +905,7 @@ On either machine:
   (Windows) when typing a command: the window is not in the program's folder. Run the `cd` line
   from step 2 of "Running from a terminal" again.
 - "Permission denied", "Read-only file system" or "Access is denied" right after the Results line:
-  the image is on a folder you cannot write to (the NAS share). Copy the image to your own computer
+  the image is on a folder you cannot write to (a network share, for example). Copy the image to your own computer
   and run it from there, or use the terminal route with `--out` pointing at a folder of yours.
 - `REFUSED: ... looks like a stitched overview scan, not a z-stack`: the file header shows one
   plane of 20 megapixels or more where this recipe expects a z-stack, so the program takes the
@@ -897,9 +980,10 @@ On either machine:
 - `register` says "no reference volumes": the small image copies a movie run keeps are missing. Run the
   same `run ... --t all` line again with `--resume` added; it writes them back without redoing the
   segmentation (the movie must still be where it was).
-- Anything else: copy the red text and send it to whoever maintains the tool, together with what
+- Anything else: copy the red text and send it to whoever maintains the tool, or open an issue at
+  https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting/issues, together with what
   `--version` prints (`.venv\Scripts\germquant.exe --version` on Windows, `.venv/bin/germquant --version`
-  on a Mac).
+  on a Mac or Linux).
 
 Windows:
 
@@ -934,7 +1018,7 @@ Mac:
   of the job (both cases are described under "On either machine"). For a full-size gonad the line
   goes on with "not retrying on the CPU": the run stops and the image gets no results, because
   the processor would need many hours to days for it (never timed on a Mac). Close other
-  applications and run it again, or run that image on the workstation. For a quick look only,
+  applications and run it again, or run that image on an NVIDIA computer. For a quick look only,
   `--xy-stride 2` runs at half resolution, but never use those numbers. For a small job, such as
   one 2D image, the line ends with "retrying on the CPU." and the run carries on using the
   processor. To use the processor for a full-size image on purpose, `GERMQUANT_DEVICE=cpu` runs
@@ -946,21 +1030,31 @@ Mac:
 - A run that worked before is now very slow: check that `check-gpu` still says Metal; a macOS
   update can require reinstalling torch (step 4 of the Mac set-up).
 
-## Running many gonads on the university cluster
+## Running many images on a SLURM cluster
 
-One gonad is not faster on RMACC Alpine than on the workstation; the point of the cluster is
-running a hundred gonads at once, one GPU job per image, while the workstation stays free. The
-same container runs on the workstation (RTX 5090), the A100 and the L40. The build, transfer and
-SLURM steps are in `docs/HPC_ALPINE.md`; the batch workflow is `workflow/Snakefile`, and the
-`alpine` and `slurm` folders in `config/profiles/` are its job settings (passed to Snakemake with
-`--workflow-profile`, not to `--profile`).
+In the one recorded cluster run, one image took longer than on the desktop RTX 5090; the point of a
+cluster is running a hundred images at once, one GPU job per image, while your own computer stays free.
+
+The cluster route runs one image per GPU job inside an Apptainer image that you build yourself from
+`apptainer.def` (self-contained; the project publishes no image file). `docs/HPC.md` has the build, a
+one-image job script (`scripts/slurm_run_one.sbatch`), how to check your own cluster against a run you
+trust (`scripts/regression_diff.py`), and what was and was not tested: one gonad was run through an
+image of an earlier commit, once on each of two GPUs (an RTX 5090 under WSL2 and a MIG slice of an H200
+NVL on a cluster), with the same counts as a native run. No image of 0.2.0 has been built. Snakemake
+on a cluster, `scripts/slurm_run_one.sbatch` as shipped, the `Dockerfile` (never built) and the example
+profiles in `config/profiles/alpine/` and `config/profiles/slurm/` are untested. Finish a batch started
+before 0.2.0 on its old version, and start 0.2.0 runs in a new output folder.
+
+The batch workflow is `workflow/Snakefile`. The `alpine` and `slurm` folders in `config/profiles/` are
+its untested example job settings, passed to Snakemake with `--workflow-profile`, not to `--profile`;
+copy one and change the account, partition and QoS names for your site.
 
 A project runs there too: `project export-commands STUDY --shards N` writes the job lines for a SLURM array,
 or Snakemake runs one job per image with `--config project=/path/to/STUDY` (`docs/PROJECTS.md`, "Shards and
 SLURM" and "Snakemake"). For a movie, use a project or `run --t`: `batch` and the folder workflow process a
 movie as its first timepoint only.
 
-## Getting the nucleus model (both machines)
+## Getting the nucleus model (every computer)
 
 The trained nucleus model is a single file, 1.2 GB, named exactly `germline_nuclei_combined` with
 no extension. It is not in the download; it is published as a release on the GitHub page of this
@@ -986,39 +1080,116 @@ A model you trained yourself and added with `register-model` (a profile then nam
 it. `docs/TRAINING.md` shows how to train one on your own images: export slices from finished runs
 (`export-training`), correct them, then `train-nuclei` and `register-model`.
 
-## Setting up a Windows computer (one time, for a lab tech)
+## Setting up a Windows computer (one time)
 
 Requirements: 64-bit Windows, an NVIDIA GPU (RTX 30, 40 or 50 series), about 10 GB free disk.
+Without an NVIDIA card, follow the same steps but take step 4 from "No NVIDIA graphics card (CPU
+only)" below.
 
 1. Install Python 3.11 from python.org and tick "Add Python to PATH" during the install.
 2. Install the `uv` helper: in PowerShell, `pip install uv`.
-3. Get this code: download the ZIP from GitHub and unzip it (the folder is named
-   `C_elegans_germline_masking_and_spot_counting-main`; move it somewhere sensible and you may drop
-   the `-main`), or `git clone` it.
-4. In PowerShell, go into the folder (`cd`, a space, drag the folder in, Enter), then run these one
-   at a time. The second and third take several minutes and print a lot:
+3. Get this code with git. If `git --version` gives an error, install Git for Windows from
+   git-scm.com first (the default choices are fine). Then, in PowerShell, in the folder where the
+   program should live (your user folder, where PowerShell starts, is fine):
+   ```
+   git clone --branch v0.2.0 https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting
+   ```
+   This makes the folder `C_elegans_germline_masking_and_spot_counting` with release 0.2.0 in it. git
+   says the copy is in "detached HEAD" state; that is normal for a release. A copy made with git lets
+   every result record the exact code it came from (the `git_sha` column of every table). The ZIP of
+   the release on the GitHub page also works, but a ZIP holds no git record: every table then says
+   `git_sha` `unknown`, and only `pipeline_version` (0.2.0) tells which code made it.
+4. In PowerShell, go into the folder (`cd C_elegans_germline_masking_and_spot_counting`, Enter), then
+   run these one at a time. The second and third take several minutes and print a lot:
    ```
    uv venv --python 3.11
-   uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+   uv pip install "torch==2.11.0" "torchvision==0.26.0" --index-url https://download.pytorch.org/whl/cu128
    uv pip install -c constraints/desktop-2026-09.txt --extra-index-url https://download.pytorch.org/whl/cu128 -e ".[gpu,sc]"
    uv pip install -c constraints/desktop-2026-09.txt --extra-index-url https://download.pytorch.org/whl/cu128 spotmax cellacdc
    ```
-   The constraints file pins every package to the versions the workstation was validated with.
+   The constraints file pins 20 packages (torch, Cellpose, SpotMAX, numpy, scikit-image and the
+   others the numbers depend on most) at the versions of the workstation that made the reference
+   results. The packages those bring in are not pinned and resolve to their current releases, so an
+   install made later can differ in them.
+
+   Optional: the TIFF and OME-TIFF readers and the `laptrack` tracker for time-lapse movies, with
+   pinned versions. Skip this if you only read `.nd2` files, which never go through these readers:
+   ```
+   uv pip install -c constraints/desktop-2026-09.txt -c constraints/readers-2026-10.txt bioio bioio-base bioio-tifffile bioio-ome-tiff "laptrack==0.17.1" "zarr==3.1.6" "numcodecs==0.16.6" "kerchunk==0.2.10" "donfig==0.8.1.post1" "google-crc32c==1.9.0" "ujson==6.1.0"
+   ```
 5. Get the nucleus model: `.venv\Scripts\germquant.exe get-model` (see "Getting the nucleus model").
 6. In the same window, confirm the GPU is seen: `.venv\Scripts\germquant.exe check-gpu` should
    name your card and print a line starting with "OK".
 7. Test the whole thing by dragging a small `.nd2` onto `quantify.bat`.
 
-Linux and cluster installs use the Dockerfile or `apptainer.def` (built from the Dockerfile's image), which
-install the workstation's pinned versions (`constraints/desktop-2026-09.txt`). `environment.yml` and
-`pixi.toml` are older descriptions and do not pin the same versions.
+### No NVIDIA graphics card (CPU only)
+
+On a Windows or Linux computer without a usable NVIDIA card, step 4 is instead the install that the
+automated tests use (`.github/workflows/ci.yml`, without their test tools), with torch built for the
+processor:
+```
+uv venv --python 3.11
+uv pip install "torch==2.11.0" "torchvision==0.26.0" --index-url https://download.pytorch.org/whl/cpu
+uv pip install -c constraints/ci-cpu-2026-10.txt -e ".[gpu,spots,sc,timelapse]" numba
+```
+For the optional readers line, put `constraints/ci-cpu-2026-10.txt` in place of
+`constraints/desktop-2026-09.txt`. `check-gpu` then says "No accelerator", which is expected here.
+The program runs, but the nucleus step runs on the processor and takes many hours to days for a
+full-size image (not timed). Counts from a CPU run, or from an image retried on the processor, have
+not been compared with GPU runs; do not pool them with GPU results without checking one gonad both
+ways (`scripts/regression_diff.py` compares two results folders cell for cell).
+
+## Setting up a Linux computer (one time)
+
+Requirements: 64-bit Linux on an x86-64 processor, an NVIDIA GPU (RTX 30, 40 or 50 series) with a
+driver recent enough for CUDA 12.8 (`nvidia-smi` prints the highest CUDA version the driver
+supports), about 10 GB free disk. Without an NVIDIA card, take step 4 from "No NVIDIA graphics card
+(CPU only)" above.
+
+What has been run: the automated tests install the CPU-only route on Ubuntu 24.04 for every change.
+The GPU lines below are the Windows lines with Linux paths and have not been run on a Linux desktop.
+For a cluster, use the container instead (`docs/HPC.md`).
+
+1. Install curl, git and two system libraries for OpenCV, as the container recipe (`apptainer.def`)
+   does. On Ubuntu 24.04:
+   ```
+   sudo apt install curl git libgl1 libglib2.0-0t64
+   ```
+   Older Ubuntu and Debian releases call the GLib package `libglib2.0-0`; other distributions have
+   the same packages under similar names.
+2. Install the `uv` helper, then close the terminal and open it again:
+   ```
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+   Check with `uv --version`. If the computer has no Python 3.11, uv fetches one in step 4.
+3. Get this code (the "detached HEAD" message is normal; step 3 of the Windows set-up says why git is
+   better than a ZIP):
+   ```
+   git clone --branch v0.2.0 https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting
+   cd C_elegans_germline_masking_and_spot_counting
+   ```
+4. Run these one at a time. The second and third take several minutes and print a lot:
+   ```
+   uv venv --python 3.11
+   uv pip install "torch==2.11.0" "torchvision==0.26.0" --index-url https://download.pytorch.org/whl/cu128
+   uv pip install -c constraints/desktop-2026-09.txt --extra-index-url https://download.pytorch.org/whl/cu128 -e ".[gpu,sc]"
+   uv pip install -c constraints/desktop-2026-09.txt --extra-index-url https://download.pytorch.org/whl/cu128 spotmax cellacdc
+   ```
+   The optional readers and tracker line is the one in step 4 of the Windows set-up, unchanged. What
+   the constraints file pins, and what it does not, is said there too.
+5. Get the nucleus model: `.venv/bin/germquant get-model` (see "Getting the nucleus model").
+6. Confirm the GPU is seen: `.venv/bin/germquant check-gpu` should name your card and print a line
+   starting with "OK".
+7. Test the whole thing on one small `.nd2` with the `run` line of "Running from a terminal" (the Mac
+   line). There is no point-and-click file on Linux.
 
 ## Setting up a Mac (one time)
 
 Requirements: a Mac with an Apple chip (Apple menu, About This Mac, says "Chip: Apple M..."),
 macOS 14 or newer, 16 GB of memory or more, about 8 GB free disk. Everything below is typed in
-Terminal (Command and Space, type `Terminal`, Return). Remember this has not been run on a real Mac
-yet; if a step does not match what you see, tell Ryan what happened.
+Terminal (Command and Space, type `Terminal`, Return). Remember that no run on a real Mac has
+been recorded yet; if a step does not match what you see, open an issue at
+https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting/issues and say what happened.
 
 1. Install Python 3.11: download the macOS installer from python.org and run it, or, if you use
    Homebrew, `brew install python@3.11`. Check with `python3.11 --version`.
@@ -1028,12 +1199,15 @@ yet; if a step does not match what you see, tell Ryan what happened.
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
    Check with `uv --version`.
-3. Get this code: download the ZIP from GitHub and unzip it (Safari puts it in Downloads, in a
-   folder named `C_elegans_germline_masking_and_spot_counting-main`; move it to your home folder
-   and you may drop the `-main`), or `git clone` it. If a dialog offers to install the "command
-   line developer tools", click Install and wait for it to finish.
-4. Go into the folder (`cd`, a space, drag the folder from Finder into the window, Return), then
-   run these one at a time. The second and third take several minutes and print a lot:
+3. Get this code with git, in your home folder (where Terminal starts):
+   ```
+   git clone --branch v0.2.0 https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting
+   ```
+   If a dialog offers to install the "command line developer tools", click Install, wait for it to
+   finish and run the line again. The "detached HEAD" message is normal; step 3 of the Windows set-up
+   says why git is better than a ZIP of the release.
+4. Go into the folder (`cd C_elegans_germline_masking_and_spot_counting`, Return), then run these
+   one at a time. The second and third take several minutes and print a lot:
    ```
    uv venv --python 3.11
    uv pip install -c constraints/mac-arm64-2026-09.txt -e ".[gpu,sc]"
@@ -1041,7 +1215,14 @@ yet; if a step does not match what you see, tell Ryan what happened.
    ```
    Do not use the `download.pytorch.org/whl/cu128` line from the Windows instructions: that is
    an NVIDIA build and there is no NVIDIA on a Mac. The plain install above brings the Mac
-   version of torch, which drives the graphics chip through Metal.
+   version of torch, which drives the graphics chip through Metal. The constraints file pins the
+   same versions as on Windows, without the NVIDIA-only CuPy (what it pins, and what it does not, is
+   said in step 4 there).
+
+   Optional, as on Windows: the TIFF and OME-TIFF readers and the `laptrack` tracker:
+   ```
+   uv pip install -c constraints/mac-arm64-2026-09.txt -c constraints/readers-2026-10.txt bioio bioio-base bioio-tifffile bioio-ome-tiff "laptrack==0.17.1" "zarr==3.1.6" "numcodecs==0.16.6" "kerchunk==0.2.10" "donfig==0.8.1.post1" "google-crc32c==1.9.0" "ujson==6.1.0"
+   ```
 5. Get the nucleus model, in the same window: `.venv/bin/germquant get-model` (see "Getting the
    nucleus model").
 6. In the same window (if you closed it, open Terminal and repeat the `cd` from step 4), confirm
@@ -1062,6 +1243,34 @@ What to expect on a Mac: the nucleus segmentation is the slow part and should ta
 longer than on the workstation; everything else runs at about the same speed. The RAD-51 spot
 counting runs on the processor on every machine. The technical details (device choice, the
 `GERMQUANT_DEVICE` setting, what has and has not been tested on a Mac) are in `docs/MAC_METAL.md`.
+
+## Updating to a new release
+
+Releases are tagged on GitHub (`v0.2.0` and later); `CHANGELOG.md` says what changed in each,
+including any change in the numbers. Move to a new release only once it is tagged, and finish a
+running batch or study first: the results of one study should come from one version. In the
+program's folder (`v0.2.1` stands for the new tag):
+
+Windows:
+```
+git fetch --tags origin
+git checkout v0.2.1
+uv pip install --no-deps -e .
+.venv\Scripts\germquant.exe --version
+```
+Mac or Linux: the same lines, with `.venv/bin/germquant --version` as the last one.
+
+The third line updates the program's record of its own version, so the tables carry the new
+`pipeline_version`; it installs nothing else. If `git diff --stat v0.2.0 v0.2.1 -- constraints` lists
+any file, or the release's `CHANGELOG.md` section says the dependencies changed, the packages changed
+too: run the `uv pip install` lines of step 4 of your set-up again instead (`v0.2.0` stands for the
+release you are on). The last line prints the code's version and the git commit; both should match
+the release. It reads the version from the code, so it shows the new version even if the third line
+was skipped. The version the tables record comes from the program's record:
+`.venv\Scripts\python.exe -c "import importlib.metadata as m; print(m.version('germquant'))"` (Mac or
+Linux: `.venv/bin/python`) must print the release's version too. If git refuses because files in the
+program's folder were changed, ask whoever maintains the tool before going on. To go back, check out
+the old tag the same way.
 
 ## Words you might not know
 
@@ -1230,7 +1439,9 @@ backends: the contracts, `segmentation.nuclei.backend` and `spots.backend`, the 
 baseline), `docs/GENERIC_PROFILE.md` (the generic profile for samples that are not a worm germline),
 `docs/QC.md` (the per-channel acquisition record read from the .nd2 description, exposure, laser power,
 emission filter and camera mode, and the `acquisition.expected` check that flags a session imaged with
-the wrong settings), `docs/HPC_ALPINE.md` (cluster runs), `docs/BENCHMARK.md` (the benchmark harness:
+the wrong settings), `docs/HPC.md` (SLURM clusters and the Apptainer container),
+`docs/RELEASE_CHECK.md` (the checks a release passes before it is tagged), `docs/PAPER_REPRODUCE.md`
+(which commit and settings made each reported number), `docs/BENCHMARK.md` (the benchmark harness:
 `germquant.benchmark`, `scripts/benchmark_spots.py` and `scripts/benchmark_nuclei3d.py`, scoring the spot
 detector and the 3D nucleus segmentation against the Imaris expert truth gonad by gonad),
 `docs/TIMELAPSE.md` (time series: reading one timepoint of an .nd2 or OME-TIFF series with `t=<index>`,
@@ -1248,7 +1459,8 @@ image),
 `analysis/coloc/README.md` (the SYP-3 / PGL-1 analysis layer).
 
 Configuration: `config/config.yaml` holds every tunable value with a comment saying why it is set
-the way it is; the `spots` block holds the cross-validated detection parameters. Channel maps are in
+the way it is; the `spots` block holds the default detection parameters (the cross-validated ones of
+`docs/SPOTMAX_VALIDATION.md` are `--profile spotmax_8666f07`). Channel maps are in
 `config/channel_maps/`, profiles in `config/profiles/`. Lengths and volumes are always in microns;
 the voxel size is read from each file and threaded through every 3D operation. The config text is
 hashed into every output, so the shipped config files are not edited casually: new switches are
@@ -1283,13 +1495,17 @@ If germquant contributes to a publication, please cite it. The citation metadata
 BibTeX or APA from it). In prose:
 
 > Eastman, R. (2026). germquant: nucleus segmentation and RAD-51 spot counting in C. elegans
-> germlines (version 0.1.0) [Computer software]. Colorado State University, Cahoon Lab.
+> germlines (version 0.2.0) [Computer software]. Colorado State University.
 > https://github.com/ryan-eastman/C_elegans_germline_masking_and_spot_counting
 
 There is no archived release DOI yet; when a tagged release is deposited, the DOI goes into the
 `doi` field of `CITATION.cff` and here. Please also cite the tools that do the heavy lifting inside
 the pipeline, in the form each project asks for in its own documentation: Cellpose and Cellpose-SAM
-(nucleus segmentation), SpotMAX and Cell-ACDC (spot detection) and scikit-image.
+(nucleus segmentation), SpotMAX and Cell-ACDC (spot detection) and scikit-image. `CITATION.cff` lists the
+Cellpose-SAM and SpotMAX papers under `references`.
+
+Each release and what changed in it is in `CHANGELOG.md`. To find which commit and settings made a number
+reported in a paper, see `docs/PAPER_REPRODUCE.md`.
 
 ## License
 

@@ -7,8 +7,10 @@ scripts/bench_tune.py), on synthetic data:
 - bench_tune.py on the planted-foci gonads of test_bench_detector: one trial record per parameter set
   with its tuning block, the same scores and detections as bench_detector.py for the same parameters,
   the process pool, the budget guard, the top-K selection for val and the test guard;
-- config/profiles/bench_log_tuned.yaml and bench_spotmax_tuned.yaml extend config/config.yaml and
-  change only spots: keys, and as bench parameters they give the section the profile gives.
+- config/profiles/bench_log_tuned.yaml and bench_spotmax_tuned.yaml extend
+  config/profiles/spotmax_8666f07.yaml (the default they were selected against, config hash
+  84bdda5a5230) and change only spots: keys, and as bench parameters they give the section the
+  profile gives.
 Nothing here needs microscopy data or a GPU.
 """
 from __future__ import annotations
@@ -243,8 +245,8 @@ def test_tuned_profiles_change_only_spots_keys(name, backend):
 
     path = ROOT / "config" / "profiles" / f"{name}.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert raw["extends"] == "config.yaml" and set(raw) == {"extends", "spots"}
-    base = load_config(ROOT / "config" / "config.yaml").as_dict()
+    assert raw["extends"] == "spotmax_8666f07.yaml" and set(raw) == {"extends", "spots"}
+    base = load_config(ROOT / "config" / "profiles" / "spotmax_8666f07.yaml").as_dict()
     prof = load_config(path).as_dict()
     assert {k: v for k, v in prof.items() if k != "spots"} == {k: v for k, v in base.items() if k != "spots"}
     spots = prof["spots"]

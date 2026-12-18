@@ -4,24 +4,26 @@ i%5 over sorted slices, leaking same-gonad adjacent crops into train+test).
 
 Grouping rule: adjacent crops of one gonad share an EXACT pixel shape (high NCC per review). So no
 shape may appear in both train and test. Test is drawn from the 0.10833 um/px scale group -- the
-Cahoon-matched pixel size (deployment scale), and every 0.108 image has a UNIQUE shape, so holding
+lab-matched pixel size (deployment scale), and every 0.108 image has a UNIQUE shape, so holding
 some out leaks nothing. All multi-image fine-scale shape-groups (642x804 x11, 384x444 x7, ...) go
-ENTIRELY to train. Result: test = held-out, Cahoon-scale, no shape shared with train.
+ENTIRELY to train. Result: test = held-out, lab-scale, no shape shared with train.
 
     python scripts/prep_kohler_grouped.py
 """
 import csv
 import glob
 import os
+import sys
 
 import numpy as np
 import tifffile
 from skimage.io import imread
 from skimage.segmentation import relabel_sequential
 
-SRC = r"C:/Users/ryane/Cellpose_germlineNuclei/training/trainingData"
+SRC = os.environ.get("GERMQUANT_KOEHLER_SRC") or sys.exit(
+    "set GERMQUANT_KOEHLER_SRC (the folder of the Koehler training images and masks)")
 OUT = "data/train_kohler_grp"
-CAHOON_SCALE = 0.10833           # held-out test scale (matches Cahoon 0.1083 um/px)
+LAB_SCALE = 0.10833           # held-out test scale (matches the lab microscope's 0.1083 um/px)
 
 
 def gray(a):
@@ -51,10 +53,10 @@ def main():
             continue
         clean.append((base, prov.get(base + ".tif", 0.0)))
 
-    # held-out test = every other Cahoon-scale (0.108) image (all unique shapes -> leak-free);
+    # held-out test = every other lab-scale (0.108) image (all unique shapes -> leak-free);
     # train = all other scales + the remaining 0.108 images.
-    cahoon = sorted(b for b, s in clean if abs(s - CAHOON_SCALE) < 1e-4)
-    test_set = set(cahoon[::2])     # ~half of the 0.108 group
+    lab_scale = sorted(b for b, s in clean if abs(s - LAB_SCALE) < 1e-4)
+    test_set = set(lab_scale[::2])     # ~half of the 0.108 group
     ntr = nte = 0
     for base, scale in clean:
         img = gray(tifffile.imread(f"{SRC}/tifs/{base}.tif")).astype(np.float32)
@@ -66,7 +68,7 @@ def main():
             nte += 1
         else:
             ntr += 1
-    print(f"LEAK-FREE split: {ntr} train + {nte} test (test = held-out {CAHOON_SCALE} um/px, unique shapes)")
+    print(f"LEAK-FREE split: {ntr} train + {nte} test (test = held-out {LAB_SCALE} um/px, unique shapes)")
     print(f"test images: {sorted(test_set)}")
 
 

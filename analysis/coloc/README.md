@@ -83,7 +83,7 @@ P = 0.19). The pre-retrace traces, zones and zone rows are kept locally (not in 
 
 ## Caveats
 
-* Scripts use absolute paths under `C:\Users\ryane\` (data on the local SSD / NAS); adjust
+* Scripts use absolute paths under `<work dir>\` (data on the local SSD / NAS); adjust
   `RUN_DIRS`, `E_DIRS` and `CA` when running elsewhere.
 * `staging/cache` (per-gonad crops, ~60 GB) is not committed; workers rebuild it from the nd2s.
 * HS and no-HS gonads of both sexes should be imaged in one session at fixed exposures before the sex

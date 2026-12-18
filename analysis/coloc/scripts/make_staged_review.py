@@ -6,9 +6,9 @@ import os
 import re
 import subprocess
 
-REPO = r"C:/Users/ryane/C_elegans_germline_masking_and_spot_counting"
+REPO = r"<work dir>/C_elegans_germline_masking_and_spot_counting"
 OUT = os.path.join(REPO, ".staged_review.html")
-MSG = r"C:/Users/ryane/coloc_analysis/COMMIT_MSG.txt"
+MSG = r"<work dir>/coloc_analysis/COMMIT_MSG.txt"
 NOTE = ("Nothing has been committed. Branch <b>{branch}</b>. {n} files staged. Since the last review: (1) the "
         "whole-gonad worker rerun with the rotation-null fix finished; only the <code>rot</code> control column moved. "
         "(2) A per-label mask audit (README, section 'Mask audit') found sperm / debris and somatic nuclei inside the "

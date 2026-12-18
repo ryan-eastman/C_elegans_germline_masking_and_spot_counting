@@ -11,8 +11,11 @@ recipe typo could change the numbers without a word:
   watershed (segment_nuclei, segment_planar), so a bad object_diameter_um would silently swap Cellpose masks
   for watershed masks. Design 4.4: refuse, never skip silently.
 
-Each check runs only when its key is set to something other than null. No shipped config or profile sets any
-of these keys, so a default run checks nothing and changes nothing.
+Each check runs only when its key is set to something other than null. Until config hash 84bdda5a5230 no
+shipped config set any of these keys. From config hash 421f8fa2a6b5 config/config.yaml (and the profiles that
+extend it) sets spots.spot_radius_z_um, spots.cutoff_floor_contrast and spots.cutoff_fallback_contrast, which a
+default run checks; config/profiles/spotmax_8666f07.yaml, generic.yaml, generic_2d.yaml, the bench profiles and
+the ccw77 and dry-ice configs set none.
 
     segmentation.nuclei.cellpose                     null or a mapping
     segmentation.nuclei.cellpose.object_diameter_um  null or a positive number (micrometres)
@@ -45,8 +48,8 @@ docs/DESIGN_system_packs.md 7.8) are checked the same way, in IO_KEYS:
                         case with the dot: what `germquant batch` and the Snakefile discover
 
 They are listed apart from CHECKED_KEYS because one shipped profile sets two of them:
-config/profiles/generic_2d.yaml sets io.planar auto and io.input_suffixes. No shipped config sets a key of
-CHECKED_KEYS.
+config/profiles/generic_2d.yaml sets io.planar auto and io.input_suffixes. Of CHECKED_KEYS the shipped configs
+set only those three spots keys.
 
 The module imports only the standard library (no numpy, backend, torch, Cellpose or SpotMAX), so a recipe
 linter can use it.

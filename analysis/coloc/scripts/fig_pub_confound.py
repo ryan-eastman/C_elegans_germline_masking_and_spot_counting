@@ -11,16 +11,16 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import pubstyle as ps
 
 ps.apply()
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 d = pd.read_csv(f"{CA}/session_covariates.csv")
 d["excl"] = [chload.is_excluded(i) for i in d.image_id]      # live exclusion, not the frozen column
 SES = {"20260622": 0, "20260708": 1}

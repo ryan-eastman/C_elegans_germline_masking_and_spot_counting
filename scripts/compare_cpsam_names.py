@@ -25,7 +25,7 @@ file.
 
 On the RTX 5090, through the lab's GPU lock (the record must then say "device": "cuda" and "cuda_available": true):
 
-    python C:/Users/ryane/germquant_golden/gpu_lock.py run --name "P3 cpsam names" -- .venv/Scripts/python.exe scripts/compare_cpsam_names.py --device cuda --json cpsam_names_cuda.json
+    python <golden-dir>/gpu_lock.py run --name "P3 cpsam names" -- .venv/Scripts/python.exe scripts/compare_cpsam_names.py --device cuda --json cpsam_names_cuda.json
 """
 from __future__ import annotations
 

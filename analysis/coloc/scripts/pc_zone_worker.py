@@ -1,7 +1,7 @@
-"""Stage-resolved partition coefficient using RYAN'S HAND-TRACED pachytene zones.
+"""Stage-resolved partition coefficient using THE PROJECT LEAD'S HAND-TRACED pachytene zones.
 Usage: python pc_zone_worker.py <image_id>
 
-This is the successor to the lost-axis fig70 analysis, now on defensible staging: Ryan drew the
+This is the successor to the lost-axis fig70 analysis, now on defensible staging: the project lead drew the
 pachytene region on each gonad (trace_pachytene.py, 2026-08-23); zones = equal-length thirds of his
 polyline (early / mid / late), assigned per nucleus in staging/zones/<iid>_zones.csv.
 
@@ -22,8 +22,8 @@ import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import crescent_axis as ca
 
@@ -35,7 +35,7 @@ SMOOTH_UM, BG_UM, K_THRESH, VMIN, VMAX = 0.15, 0.513, 4.48, 0.003, 15.0
 DZ = 6
 DBINS = np.arange(0.0, CYTO_UM + 1e-6, 0.25)
 ZONES = ["early", "mid", "late"]
-OUTDIR = r"C:/Users/ryane/coloc_analysis/pc_zone_rows"
+OUTDIR = r"<work dir>/coloc_analysis/pc_zone_rows"
 os.makedirs(OUTDIR, exist_ok=True)
 
 
@@ -75,12 +75,12 @@ def pc_dm(syp, gran, outside, dt, bg, region):
 
 
 def main(iid):
-    tr = json.load(open(r"C:/Users/ryane/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8"))
+    tr = json.load(open(r"<work dir>/coloc_analysis/staging/pachytene_traces.json", encoding="utf-8"))
     if tr.get(iid, {}).get("status") != "traced":
         raise SystemExit(f"{iid}: trace status is {tr.get(iid, {}).get('status')!r}, not 'traced' - refusing")
     if chload.is_excluded(iid):
         raise SystemExit(f"{iid}: excluded by the mask-contamination audit (exclusions.json) - refusing")
-    zones = pd.read_csv(rf"C:/Users/ryane/coloc_analysis/staging/zones/{iid}_zones.csv")
+    zones = pd.read_csv(rf"<work dir>/coloc_analysis/staging/zones/{iid}_zones.csv")
     dapi, syp_c, lam, lab_c, fb = ca.load_crops(iid)          # cached crop, same frame as the trace
     # need the PGL channel, not in the cache: reload the nd2 crop the same way
     rd = ca.find_run(iid)

@@ -1,4 +1,4 @@
-"""Calibration analysis for the SpotMAX over-detection vs Imaris on 20251105_N2_nohs_HERM_001.
+"""Calibration analysis for the SpotMAX over-detection vs Imaris on one control gonad.
 
 Investigates four things on the SAME image:
   (A) Imaris per-nucleus count under better assignment (sphere-inside vs nearest-centroid).
@@ -8,14 +8,16 @@ Investigates four things on the SAME image:
 """
 import glob
 import os
+import sys
 
 import numpy as np
 import pandas as pd
 
 from germquant.validate.imaris_ims import read_imaris_ims
 
-OUT = r"C:\Users\ryane\C_elegans_germline_masking_and_spot_counting\results_spotmax_test"
-IMS = r"E:\Madeleine\N2\20251105_N2_noHS\20251105_N2_nohs_HERM _001.ims"
+# machine paths come from the environment: the pipeline's output folder for the gonad and its Imaris .ims
+OUT = os.environ.get("GERMQUANT_RESULTS_DIR") or sys.exit("set GERMQUANT_RESULTS_DIR (the run's output folder)")
+IMS = os.environ.get("GERMQUANT_IMS") or sys.exit("set GERMQUANT_IMS (the gonad's Imaris .ims)")
 TOL = 3.0
 
 
@@ -50,11 +52,13 @@ print(f"   inside-sphere(r_vol)       : mean={cnt_inside.mean():.2f}  assigned={
 
 # (B) canonical xlsx for the matching gonad
 from germquant.validate.imaris_xlsx import summarize
-xdir = r"E:\Madeleine\202511_imaris_export_het_mutants_Crest"
-print("\n(B) Imaris xlsx coloc (canonical) for 20251105 N2 noHS HERM:")
+# the export folder and the export name without its trailing number (exports <prefix>1.xlsx to <prefix>3.xlsx)
+xdir = os.environ.get("GERMQUANT_IMARIS_XLSX_DIR", "")
+xprefix = os.environ.get("GERMQUANT_IMARIS_XLSX_PREFIX", "")
+print("\n(B) Imaris xlsx coloc (canonical) for the matching gonad:")
 for n in (1, 2, 3):
-    f = os.path.join(xdir, f"20251105_N2_nohs_HERM_{n}.xlsx")
-    if os.path.exists(f):
+    f = os.path.join(xdir, f"{xprefix}{n}.xlsx")
+    if xdir and xprefix and os.path.exists(f):
         s = summarize(f)
         print(f"   HERM_{n}: nuclei={s['n_nuclei']}  RAD51/nuc mean={s['rad51_per_nucleus_mean']:.2f}")
 

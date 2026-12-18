@@ -1,7 +1,10 @@
 """germquant.recipe_keys: the strict checks of the opt-in recipe keys of tranche 5 package P2a
 (docs/DESIGN_system_packs.md sections 3.10, 3.12, 4.2, 4.4 and 4.7; docs/PLANAR.md, "Recipe keys for packs").
 
-* No shipped config or profile sets any of the keys, so a default run checks nothing.
+* Every shipped config and profile passes the checks. Of the keys, the shipped files set only three
+  spot keys of the default (config/config.yaml since config hash 421f8fa2a6b5:
+  spots.spot_radius_z_um 0.6 and the cutoff floor 1.0 / 3.0), which the profiles that extend
+  config.yaml inherit; no spots.instances entry sets one.
 * Valid values (true, false, null, numbers, numpy scalars) pass; every malformed value is refused with its key
   named, a quoted "false" or "4" included, and every problem is listed at once, spots.instances entries too.
 * process_image refuses a malformed key before any stage runs and before any file is written (a stale done
@@ -55,13 +58,36 @@ def _with(dotted: str, value) -> _Cfg:
     return _Cfg(data)
 
 
+# the checked keys the default sets (config/config.yaml since config hash 421f8fa2a6b5), and the
+# shipped files that carry them: config.yaml and the profiles that extend it
+DEFAULT_SPOT_KEYS = {"spots.spot_radius_z_um": 0.6, "spots.cutoff_floor_contrast": 1.0,
+                     "spots.cutoff_fallback_contrast": 3.0}
+SETS_THE_DEFAULT_SPOT_KEYS = {"config.yaml", "rad51_foci.yaml", "n2_sc.yaml",
+                              "segmentation_only.yaml", "live_syp2.yaml"}
+
+
 @pytest.mark.parametrize("path", SHIPPED, ids=lambda p: p.name)
-def test_no_shipped_config_sets_a_checked_key(path):
+def test_every_shipped_config_passes_the_checks(path):
     cfg = load_config(path)
-    assert [k for k in recipe_keys.CHECKED_KEYS if cfg.get(k) is not None] == []
+    assert recipe_keys.problems(cfg) == []
     for inst in cfg.get("spots.instances", []) or []:
         assert not set(inst) & set(SPOTMAX_OPTIONAL_KEYS)
-    assert recipe_keys.problems(cfg) == []
+
+
+def test_only_the_default_spot_keys_are_set_by_shipped_configs():
+    """Exactly config.yaml and the four profiles that extend it set a checked key, and the keys they
+    set are the three spot keys of the default with its values; every other shipped file
+    (spotmax_8666f07.yaml, generic.yaml, the bench profiles, the ccw77 and dry-ice configs) sets
+    none."""
+    setting = {}
+    for path in SHIPPED:
+        cfg = load_config(path)
+        keys = {k: cfg.get(k) for k in recipe_keys.CHECKED_KEYS if cfg.get(k) is not None}
+        if keys:
+            setting[path.name] = keys
+    assert set(setting) == SETS_THE_DEFAULT_SPOT_KEYS
+    for name, keys in setting.items():
+        assert keys == DEFAULT_SPOT_KEYS, f"{name}: {keys}"
 
 
 def test_the_spot_keys_are_the_optional_spotmax_keys():

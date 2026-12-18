@@ -181,7 +181,8 @@ def test_engine_file_digest_mismatch_is_reported_everywhere(pack_env, monkeypatc
     with pytest.raises(PackInstallError, match=needle):
         packs.vendor("celegans_germline", "0.1.1", tmp_path / "project" / "packs")
     assert not (tmp_path / "project" / "packs" / "celegans_germline").exists()
-    assert packs.engine_files_problems(packs.find_pack("celegans_germline@0.1.0")) == []   # the built-in is fine
+    # the built-in is fine
+    assert packs.engine_files_problems(packs.find_pack("celegans_germline@0.2.0")) == []
 
 
 # ---- the image header without bioio, and the deep check ---------------------------------------------------------

@@ -7,15 +7,15 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import pubstyle as ps
 
 ps.apply()
 import matplotlib.pyplot as plt
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 d = pd.read_csv(f"{CA}/pc_lamin_vs_dapi.csv")
 d["batch"] = [chload.parse_iid(i)["batch"] for i in d.image_id]
 d["excl"] = [chload.is_excluded(i) for i in d.image_id]

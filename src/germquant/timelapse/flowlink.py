@@ -2,8 +2,8 @@
 linking").
 
 Why. The germline moves as a tissue: neighbouring nuclei move together. On the first real series the proximal half
-slid by up to 3.6 um per 5 minutes while the distal end barely moved (C:/Users/ryane/live_results/FIRST_LOOK.md,
-sections 7 and 8). The piecewise registration follows that motion with one translation per axial segment, but a
+slid between timepoints while the distal end barely moved (a first look at the lab's live-imaging runs, not in the
+repository). The piecewise registration follows that motion with one translation per axial segment, but a
 slide that starts inside a segment, a step longer than the registration's step cap, or the rigid registration alone
 leaves the nuclei of a region displaced by a large fraction of their spacing, and plain LAP linking then joins
 neighbours. Here every nucleus is matched at the position the motion of its NEIGHBOURS predicts for it.

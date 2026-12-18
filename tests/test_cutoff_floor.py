@@ -1,12 +1,15 @@
-"""The opt-in floor under SpotMAX's per-picture spot cutoff (spots/cutoff_floor.py; recipe keys
+"""The floor under SpotMAX's per-picture spot cutoff (spots/cutoff_floor.py; recipe keys
 spots.cutoff_floor_contrast and spots.cutoff_fallback_contrast, docs/BACKENDS.md).
+config/config.yaml sets it (1.0 and 3.0) since config hash 421f8fa2a6b5;
+config/profiles/spotmax_8666f07.yaml, the previous default, has none.
 
 Unit tests of the cutoff function, the real SpotMAX chain on planted foci (a floor that does not apply leaves
-every table as it was; one that applies raises the stage flag and lifts the cutoff), the recipe checks, and one
-pipeline run that carries the flag into qc_flags."""
+every table as it was; one that applies raises the stage flag and lifts the cutoff), the recipe
+checks, and pipeline runs that carry the flag into qc_flags."""
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -184,15 +187,33 @@ def hazy_reader(monkeypatch):
     monkeypatch.setattr(pipeline, "read_stack", lambda *a, **k: stack)
 
 
-def test_the_flag_reaches_the_run_and_a_default_run_has_none(tmp_path, hazy_reader):
+ROOT = Path(__file__).resolve().parents[1]
+PREVIOUS_DEFAULT = ROOT / "config" / "profiles" / "spotmax_8666f07.yaml"
+
+
+def test_the_default_sets_the_floor_and_the_previous_default_has_none():
+    spots = load_config(ROOT / "config" / "config.yaml").get("spots")
+    assert spots["cutoff_floor_contrast"] == 1.0 and spots["cutoff_fallback_contrast"] == 3.0
+    previous = load_config(PREVIOUS_DEFAULT).get("spots")
+    assert "cutoff_floor_contrast" not in previous and "cutoff_fallback_contrast" not in previous
+
+
+def test_the_flag_reaches_the_run_and_spotmax_8666f07_has_none(tmp_path, hazy_reader):
+    """The hazy gonad: spotmax_8666f07.yaml (no floor) raises no flag; the same recipe with a floor
+    forced high (50 / 50) raises it. Under config/config.yaml (floor 1.0, fallback 3.0) the floor
+    stands aside on this gonad: a regression pin, not a check of correctness."""
     pytest.importorskip("spotmax")
     flags = {}
-    for name, extra in (("default", {}), ("floor", {"cutoff_floor_contrast": 50.0, "cutoff_fallback_contrast": 50.0})):
-        cfg = load_config("config/config.yaml")
+    for name, path, extra in (("previous", PREVIOUS_DEFAULT, {}),
+                              ("floor", PREVIOUS_DEFAULT, {"cutoff_floor_contrast": 50.0,
+                                                           "cutoff_fallback_contrast": 50.0}),
+                              ("default", ROOT / "config" / "config.yaml", {})):
+        cfg = load_config(path)
         cfg._data["segmentation"]["nuclei"]["method"] = "classical"
         for k, v in extra.items():
             cfg.set(f"spots.{k}", v)
         res = pipeline.process_image("20251105_n2_nohs_HERM_001.nd2", cfg, tmp_path / name, prov=None)
         flags[name] = [f for f in res["qc_flags"] if f.startswith("spots:")]
-    assert not any(FLAG in f for f in flags["default"])
+    assert not any(FLAG in f for f in flags["previous"])
     assert any(f.startswith(f"spots:{FLAG}=") for f in flags["floor"])
+    assert not any(FLAG in f for f in flags["default"]), flags["default"]

@@ -1,11 +1,11 @@
 """Build tests/golden/rad51_additions.json, the record of the gonads protocol changelog entry 9 adds to TRAIN.
 
-    python scripts/make_rad51_additions.py [--copy-manifest C:/Users/ryane/n2_rad51_hs_2026/copy_manifest.json]
-        [--truth-root C:/Users/ryane/germquant_golden/imaris_truth] [--out tests/golden/rad51_additions.json]
+    python scripts/make_rad51_additions.py [--copy-manifest <local copy folder>/copy_manifest.json]
+        [--truth-root <golden-dir>/imaris_truth] [--out tests/golden/rad51_additions.json]
         [--no-hash] [--no-metadata]
 
 The four heat-shocked N2 males imaged on 2026-01-05 (docs/BENCHMARK_PROTOCOL.md, changelog entry 9), copied read
-only from the lab NAS to C:/Users/ryane/n2_rad51_hs_2026/: for each the .nd2, the Imaris .ims and the 2026-01-13
+only from the lab NAS to a local folder on the workstation: for each the .nd2, the Imaris .ims and the 2026-01-13
 statistics export (.xlsx). The script
 
 * re-hashes every local copy and compares size and sha256 with the copy manifest (a difference stops it);

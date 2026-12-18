@@ -1,8 +1,13 @@
 # Profile: samples that are not a worm germline (cultured cells, yeast, tissue sections): nuclei plus
-# optional puncta. Overlays config/config.yaml with the generic channel map and switches the
-# C. elegans stages off, so a two-channel stack (nuclear stain + puncta) runs
+# optional puncta. Overlays config/profiles/spotmax_8666f07.yaml (the worm default up to config
+# hash 84bdda5a5230, frozen) with the generic channel map and switches the C. elegans stages off,
+# so a two-channel stack (nuclear stain + puncta) runs
 # read -> segment -> measure -> spots -> qc -> write -> render. docs/GENERIC_PROFILE.md explains
 # the outputs and how to adapt the recipe; select it with `germquant run X.nd2 --profile generic`.
+# It extends that frozen file, not config/config.yaml: the current worm default (effect_size_min 0.0,
+# spot_radius_z_um 0.6, the cutoff floor) was adopted on worm RAD-51 images only, by judgment and
+# without a test result, so it does not reach other samples; and a later edit of config.yaml moves
+# neither the numbers nor the config_hash of this profile.
 #
 # What stays off and why: germline (needs the SYP marker; with it off every nucleus is the analysis
 # set and in_germline reads True on every row), axis (a gonad is a tube, a dish is not), staging,
@@ -13,11 +18,12 @@
 # adds a central_element role to a copy of the map.
 #
 # Settings inherited from the base that were calibrated on the worm and need checking on a new sample:
-# spots.spot_radius_um (0.3 um, a RAD-51 focus), spots.effect_size_min (3.0, cross-validated against
-# Imaris RAD-51 counts), segmentation.nuclei.min_volume_um3 (4 um3 debris gate sized for germline
-# nuclei), metadata.filename_regex (the worm naming convention; a filename it does not match yields
+# spots.spot_radius_um (0.3 um, a RAD-51 focus), spots.effect_size_min (3.0, the worm default up to
+# config hash 84bdda5a5230, cross-validated against Imaris RAD-51 counts),
+# segmentation.nuclei.min_volume_um3 (4 um3 debris gate sized for germline nuclei),
+# metadata.filename_regex (the worm naming convention; a filename it does not match yields
 # the `metadata.defaults`, so genotype / sex / treatment read "unknown" until you supply a regex).
-extends: config.yaml
+extends: spotmax_8666f07.yaml
 
 io:
   channel_map: config/channel_maps/generic_nuclei_puncta.yaml

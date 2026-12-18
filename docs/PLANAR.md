@@ -391,7 +391,9 @@ declare it; `nuclei3d` does not.
 ## Recipe keys for packs
 
 The same package added four recipe keys that the outside packs need. Each is read with a code default
-that keeps today's behaviour, and none of the shipped configs sets one.
+that keeps today's behaviour; until config hash 84bdda5a5230 none of the shipped configs set one, and
+from 421f8fa2a6b5 `config/config.yaml` sets `spots.spot_radius_z_um` 0.6 (with the cutoff floor keys of
+`docs/BACKENDS.md`).
 
 - `segmentation.nuclei.require_channel` (default false). When true and the image has no channel for the
   segmentation role, the image fails before segmentation with a message that names the role. Without it
@@ -411,8 +413,8 @@ that keeps today's behaviour, and none of the shipped configs sets one.
   `remove_hot_pixels` (SpotMAX's hot-pixel removal before the smoothing) and `sharpen` (SpotMAX's
   difference-of-Gaussians sharpening). With `sharpen`, detection runs on the sharpened image and SpotMAX
   computes the spot-versus-background effect size on it, as in SpotMAX's own runs, so `effect_size` and
-  `effect_size_min` are then on the sharpened scale: a threshold tuned without `sharpen` (the RAD-51
-  value 3.0 among them) does not carry over. The other intensity features stay on the unsharpened image.
+  `effect_size_min` are then on the sharpened scale: a threshold tuned without `sharpen` (the previous
+  RAD-51 value 3.0 among them) does not carry over. The other intensity features stay on the unsharpened image.
   A `spots.instances` entry can set these three keys for its own instance.
 
 These keys are checked strictly in every run that sets one, right after the image is read and before any

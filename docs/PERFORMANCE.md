@@ -17,7 +17,7 @@ hours on one core, so the first freeze of the 8666f07 goldens produced no output
 
 `cProfile` around `detect_spots` with the `.nd2` foci channel (545 nm, index 2, read with
 `germquant.io.read_stack`), the June label image
-(`results_cv/20251105_N2_nohs_MALE _002/..._nuclei_labels.tif`, 570 nuclei; the pinned-commit golden
+(of one gonad, 570 nuclei; the pinned-commit golden
 labels did not exist yet) and the spots section of the 8666f07 golden run manifest
 (`threshold_triangle`, `effect_size_min` 3.0, `max_spot_candidates` 30000), capped at 20 minutes:
 

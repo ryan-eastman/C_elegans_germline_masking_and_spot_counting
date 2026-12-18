@@ -6,14 +6,14 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import pubstyle as ps
 
 ps.apply()
 import matplotlib.pyplot as plt
 
-CA = r"C:/Users/ryane/coloc_analysis"
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+CA = r"<work dir>/coloc_analysis"
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 d = pd.read_csv(f"{CA}/pc_zone_all.csv")
 d = d[[("ccw77" in i) and not chload.is_excluded(i) for i in d.image_id]]   # clean ccw77 gonads only

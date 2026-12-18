@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 g = pd.read_parquet(f"{CA}/granule_tail_pergranule_v4.parquet")
 g["grp"] = g.sex + " " + g.treat
 SHELLS = [(0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 2.0), (2.0, 2.5)]

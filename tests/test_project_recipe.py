@@ -73,7 +73,8 @@ def test_unmodified_project_hash_equals_pack(project_env, tmp_path):  # noqa: F8
             {k: v for k, v in ref.pack_record.items() if k != "source"}
     worm = new_project(tmp_path / "worm", "celegans_germline")   # its newest version (PLAN 3.1: no version written)
     assert not (worm.root / "recipe.yaml").exists()
-    assert project_config(worm).hash == "84bdda5a5230" == load_config(ROOT / "config" / "config.yaml").hash
+    default = load_config(ROOT / "config" / "config.yaml")
+    assert project_config(worm).hash == "421f8fa2a6b5" == default.hash
 
 
 def test_edit_writes_versioned_extends(project_env, tmp_path):  # noqa: F811

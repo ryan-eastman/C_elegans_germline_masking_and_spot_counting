@@ -271,8 +271,10 @@ def test_prereg_grid_is_the_protocol_grid():
     assert grid[0]["name"] == "pg_otsu_e2.0_z0.6" and grid[-1]["name"] == "pg_yen_e4.0_z1.0"
     assert len({c["name"] for c in grid}) == 60 and len({bd.params_sha256(c["params"]) for c in grid}) == 60
     assert bt.check_configs(grid) == grid                     # names bench_tune.py takes as folder names
-    # keys of the spots: section only; every other key keeps the golden run's (deployed) value
-    spots = yaml.safe_load((ROOT / "config" / "config.yaml").read_text(encoding="utf-8"))["spots"]
+    # keys of the spots: section only; every other key keeps the golden run's (deployed) value:
+    # the spots: section of spotmax_8666f07.yaml, the default up to config hash 84bdda5a5230
+    spots = yaml.safe_load((ROOT / "config" / "profiles" / "spotmax_8666f07.yaml")
+                           .read_text(encoding="utf-8"))["spots"]
     for c in grid:
         assert set(c["params"]) <= set(spots)
         section = bd.effective_section(spots, c["params"])

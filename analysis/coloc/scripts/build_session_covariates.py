@@ -7,10 +7,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 rows = []
 for f in sorted(glob.glob(f"{CA}/staging/cache/*ccw77*.npz")):
     iid = os.path.basename(f)[:-4]

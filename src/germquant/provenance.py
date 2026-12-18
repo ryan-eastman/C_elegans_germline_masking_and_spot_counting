@@ -159,4 +159,4 @@ def _safe_version(name: str) -> str:
     try:
         return metadata.version(name)
     except Exception:
-        return "0.1.0"
+        return "unknown"

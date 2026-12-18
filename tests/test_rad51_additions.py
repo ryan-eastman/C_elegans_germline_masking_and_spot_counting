@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -364,8 +365,11 @@ def test_the_decisions_on_the_real_truth_files():
     """On the workstation: the rule with the real truth params, the 4.4 table and the decisions gives what entries
     10 and 11 state (n2rad51_20260105a_HS_male_001 kept by entry 11); without the decisions only
     n2rad51_20260105a_HS_male_002 passes section 4.4."""
-    truth_root = Path("C:/Users/ryane/germquant_golden/imaris_truth")
-    table = Path("C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/entry9/truth_assignment_check_additions.csv")
+    golden_dir = os.environ.get("GERMQUANT_GOLDEN_DIR")
+    if not golden_dir:
+        pytest.skip("set GERMQUANT_GOLDEN_DIR to run on the workstation")
+    truth_root = Path(golden_dir) / "imaris_truth"
+    table = Path(golden_dir) / "benchmarks" / "n2rad51_8666f07" / "entry9" / "truth_assignment_check_additions.csv"
     if not table.is_file() or not truth_root.is_dir():
         pytest.skip("the entry-9 truth files are not on this machine")
     rec = bs.load_additions(ADDITIONS)

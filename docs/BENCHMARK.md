@@ -39,10 +39,10 @@ Optional: `stem` overrides the truth file stem. Unknown keys are kept in `Entry.
 ```json
 {"entries": [
   {"tag": "n2rad51_noHS_herm_001", "split": "noHS",
-   "results_dir": "C:/Users/ryane/germquant_golden/8666f07/n2rad51_noHS_herm_001",
-   "truth_dir": "C:/Users/ryane/germquant_golden/imaris_truth/n2rad51_noHS_herm_001",
-   "nd2": "C:/Users/ryane/n2_rad51_local/20251105_N2_noHS/20251105_N2_nohs_HERM _001.nd2",
-   "ims": "C:/Users/ryane/n2_rad51_local/imaris/noHS_ims2/20251105_N2_nohs_HERM _001.ims"}
+   "results_dir": "<golden-dir>/8666f07/n2rad51_noHS_herm_001",
+   "truth_dir": "<golden-dir>/imaris_truth/n2rad51_noHS_herm_001",
+   "nd2": "<local data folder>/<image>.nd2",
+   "ims": "<local data folder>/imaris/<image>.ims"}
 ]}
 ```
 
@@ -309,7 +309,7 @@ print(paired_comparison(a["f1"], b["f1"], label_a="new", label_b="old"))
 
 ## First run on the goldens (2026-10-09)
 
-`scripts/benchmark_spots.py` on the frozen outputs under `C:/Users/ryane/germquant_golden/8666f07/`
+`scripts/benchmark_spots.py` on the frozen outputs under `<golden-dir>/8666f07/`
 (pipeline commit 8666f07), truth by the .ims FALLBACK path (the truth files of the Imaris reader
 package did not exist yet, so no Class B, no detector-only score, traced subset by the centroid rule),
 cylinder 0.3 / 0.4 um, 1000 bootstrap resamples, seed 0. Every gonad was solved exactly by the
@@ -375,10 +375,10 @@ way as the baseline, and keeps a record of every trial, which the tuning budget 
 ### The cache
 
 `python scripts/bench_cache.py [--verify-sha256] [--tags ...] [--overwrite]` reads the benchmark
-manifest (`--manifest`, default `C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/manifest.json`)
+manifest (`--manifest`, default `<golden-dir>/benchmarks/n2rad51_8666f07/manifest.json`)
 and, for every entry whose results folder holds the golden outputs (nuclei table, label image, spots
 table, image summary, run manifest), writes `<cache root>/<tag>/` (`--cache-root`, default
-`C:/Users/ryane/germquant_golden/bench_cache`). Entries without outputs are skipped and listed; a
+`<golden-dir>/bench_cache`). Entries without outputs are skipped and listed; a
 complete cache is kept unless `--overwrite`.
 
 | file | content |
@@ -467,7 +467,7 @@ Outputs in `--out`: `per_gonad.csv`, `per_nucleus.csv`, `per_truth_nucleus.csv` 
 `detections_detector_only/<tag>__spots.csv`).
 
 **The trial log.** Every run appends one JSON line to `trials.jsonl` next to the manifest
-(`C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/trials.jsonl`): `utc`, `git_sha` (with
+(`<golden-dir>/benchmarks/n2rad51_8666f07/trials.jsonl`): `utc`, `git_sha` (with
 `-dirty` when the tree had uncommitted changes), `backend`, `params`, `params_sha256` (sha256 of the
 key-sorted compact JSON of `params`), `split`, `tags`, `skipped`, `final`, `pooled` (the seven pooled
 blocks with their intervals), `pooled_by_condition`, `per_gonad` (the headline numbers of each gonad,
@@ -500,7 +500,7 @@ nuclei), every column, every count, 85 to 97 s per gonad (on the uncommitted tre
 Two wider checks came with the first runs below. The SpotMAX detections that `bench_detector.py` wrote
 for all six train and val gonads (`detections/<tag>__spots.csv`) equal the golden spot tables column for
 column. And the 50 columns that the bench `per_gonad.csv` shares with the earlier
-`benchmark_spots.py` output (`C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/spots/per_gonad.csv`,
+`benchmark_spots.py` output (`<golden-dir>/benchmarks/n2rad51_8666f07/spots/per_gonad.csv`,
 read for these six gonads only) are equal with zero tolerance, so a score from the harness is the
 baseline's score. A second SpotMAX run of both splits gave the same numbers to the last digit.
 
@@ -508,7 +508,7 @@ baseline's score. A second SpotMAX run of both splits gave the same numbers to t
 
 Four runs, logged as lines 3 to 6 of `trials.jsonl` (lines 1 and 2 are the same SpotMAX runs made
 before the code was committed, with the same numbers, logged with git sha `3923789...-dirty`). Outputs
-under `C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/detector_bench/<backend>_<config>_<split>_957e307/`.
+under `<golden-dir>/benchmarks/n2rad51_8666f07/detector_bench/<backend>_<config>_<split>_957e307/`.
 SpotMAX with `params {}` is the deployed configuration; `log` with `params {}` is the experimental
 Laplacian-of-Gaussian backend with its code defaults (diameter 0.5 um, min SNR 2.0), never tuned on
 these gonads. Train holds the four gonads with usable spot truth (noHS_herm_000, noHS_male_000,
@@ -678,7 +678,7 @@ finder, with the pair-only suppression and a coarse grid, and with the final ver
 validation numbers at every threshold, pooled and per gonad: epochs 1 to 4 between the first two, and
 epochs 1 to 10 between the last two (8280 values, none different), with bit-identical losses. The
 interrupted launches' training logs are kept in
-`C:/Users/ryane/germquant_golden/models/net3d_20261010/earlier_launches/` (launch 1 stopped after one
+`<golden-dir>/models/net3d_20261010/earlier_launches/` (launch 1 stopped after one
 epoch to change the GPU cache handling, launches 2 and 3 for the peak finder and the selection rule). At a
 working threshold (0.3) the whole chain takes about 3 s per gonad.
 
@@ -691,9 +691,9 @@ one heat-shock stack took 566 s.
 
 ```powershell
 $env:PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True"
-germquant train-spots --cache C:/Users/ryane/germquant_golden/bench_cache `
-    --split-file tests/golden/rad51_split.json --out C:/Users/ryane/germquant_golden/models/net3d_20261010 `
-    --epochs 40 --seed 0 --device cuda --min-free-gb 12 --prep-dir C:/Users/ryane/germquant_golden/models/net3d_prep
+germquant train-spots --cache <golden-dir>/bench_cache `
+    --split-file tests/golden/rad51_split.json --out <golden-dir>/models/net3d_20261010 `
+    --epochs 40 --seed 0 --device cuda --min-free-gb 12 --prep-dir <golden-dir>/models/net3d_prep
 python scripts/bench_detector.py --backend net3d --params net3d_val_params.json --split val --out <dir>
 ```
 
@@ -716,7 +716,7 @@ selection, the val metrics, sha256, git sha, limitations) and `checkpoints/`.
 
 ### First training run and its val scores (2026-10-10)
 
-The model: `C:/Users/ryane/germquant_golden/models/net3d_20261010/model.pt`, sha256
+The model: `<golden-dir>/models/net3d_20261010/model.pt`, sha256
 `8cdb710bd2f0fe7acef49c6117d7113ad61e224405960d2847b34c8327a4c4f7`, trained by commit 87d77f1 with seed
 0 (17:19 to 17:40 UTC, 1268 s on the RTX 5090). It ran 12 epochs and stopped early (the selection did
 not change in 8 validations); the selected configuration is epoch 4 at threshold 0.40, out of 216 scored
@@ -725,7 +725,7 @@ was still 0.99 of its peak (the cosine runs over the maximum of 40 epochs).
 
 Scored with `scripts/bench_detector.py --backend net3d` on the val split (trial log line 79, commit
 5181bed, CUDA; outputs in
-`C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/detector_bench/net3d_20261010_val_5181bed/`).
+`<golden-dir>/benchmarks/n2rad51_8666f07/detector_bench/net3d_20261010_val_5181bed/`).
 The harness's numbers are the training-time validation numbers exactly (1909 matched of our 2089 and
 the expert's 3975 spots in both). SpotMAX (golden config) and `log` (defaults) are lines 3 and 6, the runs
 of the "First runs" section above, on the same two gonads. Intervals: cluster bootstrap by gonad, 1000
@@ -767,7 +767,7 @@ epoch to epoch.
 run) and so the identical scores; detection took 288 s and 537 s per gonad against 20 s and 28 s.
 
 **Ablation without DAPI.** The same recipe and seed with the RAD-51 channel only (`--no-dna`;
-`C:/Users/ryane/germquant_golden/models/net3d_nodna_20261010/model.pt`, sha256
+`<golden-dir>/models/net3d_nodna_20261010/model.pt`, sha256
 `7eb7563decaf3d3f3178c716eda2a9118ff7714dba1547aa1c9e908c7a5d6e7f`, commit 5181bed, whose training code
 is that of 87d77f1; 16 epochs, 1159 s) selected epoch 8 at threshold 0.10 out of 288 configurations. On
 val (trial log line 96, commit 9ec3f3b): germline CCC 0.983 [0.977, 0.986] with bias +0.04, traced CCC
@@ -814,7 +814,7 @@ gonads and chosen between on the val gonads: the experimental `log` backend, and
 detector, re-tuned as the competitor that section 8 of `docs/BENCHMARK_PROTOCOL.md` requires. No test
 gonad was run, scored or looked at. Every parameter set below is a record in `trials.jsonl` (split train
 or val, with a `tuning` block naming its search and stage), and every output folder is under
-`C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/tuning_d3/`.
+`<golden-dir>/benchmarks/n2rad51_8666f07/tuning_d3/`.
 
 ### Rules, fixed before the first trial
 
@@ -1073,13 +1073,16 @@ agreement:
 * `config/profiles/bench_spotmax_tuned.yaml`: `spots.thresholding_method: threshold_triangle`,
   `spots.spot_radius_um: 0.3`, `spots.gauss_sigma_um: 0.12`, `spots.effect_size_min: 3.5`.
 
-Both extend `config/config.yaml` and change only `spots:` keys (`tests/test_bench_tuning.py` checks it,
+Both extend `config/profiles/spotmax_8666f07.yaml` (until config hash 421f8fa2a6b5 they extended
+`config/config.yaml`, which had the same settings) and change only `spots:` keys (`tests/test_bench_tuning.py` checks it,
 and that the overlay used as bench parameters over the base section gives exactly the profile's section;
 the golden runs' `spots:` section of all six cached train and val gonads equals that of
 `config/config.yaml`). Neither is the default, neither has been run on a test gonad, and
 `config/config.yaml`, its hash and the deployed recipe are unchanged. Select one with
 `germquant run X.nd2 --profile bench_log_tuned` (or `bench_spotmax_tuned`); a `log` run carries the QC
-flag `spots:unvalidated_backend=log`.
+flag `spots:unvalidated_backend=log`. (From config hash 421f8fa2a6b5 `config/config.yaml` has another spot
+recipe, protocol changelog entry 23; `spotmax_8666f07.yaml` is the recipe this paragraph calls
+`config/config.yaml`.)
 
 ### What this does not say
 
@@ -1103,8 +1106,8 @@ estimates for the five detectors (section 6.2), and net3d retrained on train plu
 gonad was run, scored or looked at: every run below is on the six train and val gonads with usable spot
 truth, the harness's test guard was never passed (no `--final` run; `final_runs.jsonl` does not exist), and
 the plan for the one-time test scoring is `docs/FINAL_SCORING.md`, which nothing here executed. Every E1 output
-folder is under `C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/logo_e1/` (the SpotMAX grid at the
-end of this section writes under `prereg_grid/`), every model under `C:/Users/ryane/germquant_golden/models/`,
+folder is under `<golden-dir>/benchmarks/n2rad51_8666f07/logo_e1/` (the SpotMAX grid at the
+end of this section writes under `prereg_grid/`), every model under `<golden-dir>/models/`,
 and every scoring run is a record in `trials.jsonl`.
 
 ### The protocol's primary partition (section 5.1)
@@ -1289,8 +1292,8 @@ record, unchanged in both later commits. Every net3d model was trained at commit
 
 ### The commands
 
-With `$L = "C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/logo_e1"`, `$T` the `tuning_d3` folder
-next to it and `$M = "C:/Users/ryane/germquant_golden/models"`; `CUDA_VISIBLE_DEVICES=-1` except for net3d, whose
+With `$L = "<golden-dir>/benchmarks/n2rad51_8666f07/logo_e1"`, `$T` the `tuning_d3` folder
+next to it and `$M = "<golden-dir>/models"`; `CUDA_VISIBLE_DEVICES=-1` except for net3d, whose
 commands ran under the workstation's GPU lock (`gpu_lock.py run --name ... -- COMMAND`).
 
 ```powershell
@@ -1333,14 +1336,14 @@ python scripts/bench_logo.py heldout --detector spotmax_retuned --backend spotma
 python scripts/bench_logo.py heldout --detector spotmax_deployed --backend spotmax --params "{}" `
     --out-root $L/heldout/spotmax_deployed
 # net3d: the recipe check, the six folds (each under the GPU lock) and the train-plus-val model
-germquant train-spots --cache C:/Users/ryane/germquant_golden/bench_cache --split-file tests/golden/rad51_split.json `
+germquant train-spots --cache <golden-dir>/bench_cache --split-file tests/golden/rad51_split.json `
     --out $M/net3d_recipe_check_20261010 --recipe-from $M/net3d_20261010 `
     --train-tags n2rad51_HS_herm_000 n2rad51_noHS_herm_000 n2rad51_noHS_male_000 n2rad51_noHS_male_001 `
     --device cuda --prep-dir $M/net3d_prep --min-free-gb 8
 python scripts/bench_logo.py net3d-folds --recipe-from $M/net3d_20261010 --models-root $M/net3d_logo_20261010 `
-    --out-root $L/heldout/net3d --log-dir $L/logs --gpu-lock C:/Users/ryane/germquant_golden/gpu_lock.py `
+    --out-root $L/heldout/net3d --log-dir $L/logs --gpu-lock <golden-dir>/gpu_lock.py `
     --prep-dir $M/net3d_prep --min-free-gb 8
-germquant train-spots --cache C:/Users/ryane/germquant_golden/bench_cache --split-file tests/golden/rad51_split.json `
+germquant train-spots --cache <golden-dir>/bench_cache --split-file tests/golden/rad51_split.json `
     --out $M/net3d_trainval_20261010 --recipe-from $M/net3d_20261010 `
     --train-tags n2rad51_HS_herm_000 n2rad51_noHS_herm_000 n2rad51_noHS_male_000 n2rad51_noHS_male_001 `
                  n2rad51_HS_herm_001 n2rad51_noHS_herm_001 --device cuda --prep-dir $M/net3d_prep --min-free-gb 8
@@ -1352,7 +1355,7 @@ python scripts/bench_logo.py report --heldout net3d=$L/heldout/net3d log_tuned=$
 
 ### The net3d fold models
 
-`C:/Users/ryane/germquant_golden/models/net3d_logo_20261010/fold_<held-out tag>/` (model.pt, model_card.json with
+`<golden-dir>/models/net3d_logo_20261010/fold_<held-out tag>/` (model.pt, model_card.json with
 the recipe, training_log.json, checkpoints), all trained at commit 240cc72 on the RTX 5090 under the GPU lock,
 158 to 191 s each (the first fold also built the loss-region maps of the two val gonads, 35 s):
 
@@ -1454,7 +1457,7 @@ F1 (-0.037 [-0.065, -0.018]). net3d still beats SpotMAX re-tuned (+0.154 [+0.084
 
 ### The train-plus-val model (protocol section 6.1)
 
-`C:/Users/ryane/germquant_golden/models/net3d_trainval_20261010/model.pt`, sha256
+`<golden-dir>/models/net3d_trainval_20261010/model.pt`, sha256
 `d091b9ef58850783387a4f5aa0fea5ecc9310abc027145771936fecd0de001c0`: the frozen recipe of net3d_20261010 (sha256
 8cdb710b..., commit 87d77f1; epoch 4 of the 40-epoch schedule, threshold 0.40, seed 0) retrained on the six train
 and val gonads with usable spot truth (HS_herm_000, noHS_herm_000, noHS_male_000, noHS_male_001, HS_herm_001,
@@ -1542,7 +1545,7 @@ reproduces E1, the designated grid choice therefore has a val truth-mask CCC of 
 val by the grid rule of 6.4. Here every set gets a val score (6.4), and the set with the best val score is
 frozen. Train scores are used only where a train gonad takes a held-out val gonad's place in a fold.
 
-The planned run, with `$G = "C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/prereg_grid"` and `$L`
+The planned run, with `$G = "<golden-dir>/benchmarks/n2rad51_8666f07/prereg_grid"` and `$L`
 the `logo_e1` folder:
 
 ```powershell
@@ -1860,7 +1863,7 @@ python scripts/bench_logo.py heldout --detector spotmax_deployed --backend spotm
     --out-root $R/spotmax_deployed
 python scripts/bench_logo.py heldout --detector spotmax_retuned --backend spotmax `
     --selection $L/selection_spotmax.json --out-root $R/spotmax_retuned
-python C:/Users/ryane/germquant_golden/gpu_lock.py run --name "net3d held-out re-scoring (entry 6 e)" -- `
+python <golden-dir>/gpu_lock.py run --name "net3d held-out re-scoring (entry 6 e)" -- `
     python scripts/bench_logo.py heldout --detector net3d --backend net3d `
     --selection $G/logo/net3d_rescore_selection.json --out-root $R/net3d
 python scripts/bench_logo.py report --heldout net3d=$R/net3d log_tuned=$R/log_tuned `
@@ -1886,14 +1889,14 @@ sha256.
 ### The record
 
 `tests/golden/rad51_additions.json`, built by `scripts/make_rad51_additions.py` from the read-only copies in
-`C:/Users/ryane/n2_rad51_hs_2026/` (every sha256 computed again and compared with `copy_manifest.json`):
+`<local copy folder>/` (every sha256 computed again and compared with `copy_manifest.json`):
 
-| tag | image (.nd2 stem) | Imaris spots | surfaces | Quality | spot truth |
-|---|---|---|---|---|---|
-| n2rad51_20260105a_HS_male_001 | 20260105_n2_hs_MALE_1 | 5187 | 98 | 18.9 | the .ims (entry 9 (d)) |
-| n2rad51_20260105a_HS_male_002 | 20260105_n2_hs_MALE_2 | 12028 | 88 | 7.96 | the .ims |
-| n2rad51_20260105a_HS_male_003 | 20260105_n2_hs_MALE_3 | 6462 | 127 | 12.1 | the .ims |
-| n2rad51_20260105b_HS_male_001 | 20260105_n2_hs_1_MALE_1 | 1,226,263 saved; 6,512 in the xlsx | 112 | 12.5 | the xlsx, if it verifies (entry 9 (e)) |
+| tag | Imaris spots | surfaces | Quality | spot truth |
+|---|---|---|---|---|
+| n2rad51_20260105a_HS_male_001 | 5187 | 98 | 18.9 | the .ims (entry 9 (d)) |
+| n2rad51_20260105a_HS_male_002 | 12028 | 88 | 7.96 | the .ims |
+| n2rad51_20260105a_HS_male_003 | 6462 | 127 | 12.1 | the .ims |
+| n2rad51_20260105b_HS_male_001 | 1,226,263 saved; 6,512 in the xlsx | 112 | 12.5 | the xlsx, if it verifies (entry 9 (e)) |
 
 Digests: the record 8831db52aa3569524cc01c1f75ab1ef77d01ded5e5539f06ae36149b241772ed (workstation checkout, CRLF)
 and 80f4ad125e211943406ed4350345d0c2dc86380485a96fdae4c81b4428733b16 (LF); the unchanged split file
@@ -1905,7 +1908,7 @@ and its roles, validates the record and checks the files on disk (sizes; it skip
 Every .nd2 is 2720 x 2720 x 106 voxels, channels 405, 477 and 545, voxel 0.108333 x 0.108333 x 0.2 um, Kinetix
 camera. Every .ims is Imaris 10.2 with Masked 405, Spots on 545 with region growing off, and extents stored as text
 with six significant digits: on the axis whose stage position exceeds 10000 um in magnitude (x for the three
-20260105_N2_HS males, y for 20260105_n2_hs_1_MALE_1) the stored extent gives 0.1080147 um per voxel where the other
+n2rad51_20260105a males, y for n2rad51_20260105b_HS_male_001) the stored extent gives 0.1080147 um per voxel where the other
 axis gives 0.108, and ExtMin there is known only to +-0.05 um.
 
 ### What the code does with it
@@ -2028,7 +2031,7 @@ reading, and it has 2 spots that the two rules give to two different nuclei, whi
 region-grown n2rad51_HS_male_002.
 
 **The xlsx cross-checks.** The 2026-01-13 exports of the three males hold exactly the spots of the .ims files saved
-again on 2026-01-21: the same spot IDs, positions within 0.0012 um, one to one. For 20260105_n2_hs_1_MALE_1 the truth
+again on 2026-01-21: the same spot IDs, positions within 0.0012 um, one to one. For n2rad51_20260105b_HS_male_001 the truth
 spots are the export's, so the comparison is with itself; its export shares no spot ID with the saved Spots object,
 and all 6,512 lie within 0.005 um of a saved spot. The export's coloc count equals the truth spots' own coloc count
 on every surface (98, 88, 127 and 112 of as many; for the fourth gonad again a comparison with itself). Against the
@@ -2038,7 +2041,7 @@ foci): the Intensity Max of the mask channel of 5, 4, 8 and 1 surfaces is a neig
 collision of docs/IMARIS_TRUTH.md), so the lab's join gives those surfaces the neighbour's spots, and the rest are
 boundary spots.
 
-**(e) 20260105_n2_hs_1_MALE_1.** Not verified, so it stays nucleus truth only (the manifest marks its spot truth
+**(e) n2rad51_20260105b_HS_male_001.** Not verified, so it stays nucleus truth only (the manifest marks its spot truth
 excluded). V1 pass. V2 pass (6,512 spots and 112 surfaces in the Overall sheet and the Position sheet; the image's
 voxel count equals the .ims). V3 FAIL on the volume alone: the 112 surfaces match the .ims by ID, positions within
 0.0007 um, every mask-channel Intensity Max equal, but volumes differ by up to 3.1e-5 relative (53 of 112 above the
@@ -2057,7 +2060,7 @@ the saved 1,226,263-spot object.
    the statement that the lab's join counts none of those spots, which is wrong (above); like for like it would keep
    _001 and not _003. It is put to the project lead with decision 1, one male at a time (docs/FINAL_SCORING.md);
    a later entry changes the decisions file if he keeps either.
-2. 20260105_n2_hs_1_MALE_1 is nucleus truth only: V3 and V7 fail. V3's volume tolerance (1e-5 relative) is finer
+2. n2rad51_20260105b_HS_male_001 is nucleus truth only: V3 and V7 fail. V3's volume tolerance (1e-5 relative) is finer
    than the export's precision (0.001 um^3), an error in the criterion, but V7 fails as well, so correcting V3 would
    not change the outcome.
 
@@ -2075,7 +2078,7 @@ from Imaris ("okay i will re export").
 **Where the curated spots of n2rad51_HS_male_000 are.** Its registered .ims saves 772,485 unthresholded, unclassified
 candidates, every one at radius 0.2 um (its creation parameters say region growing on and Quality 13.358; the
 protocol's table and sections 3 and 4.1 call them region-grown, which entry 11 (d) corrects). Its 2025-12-31
-statistics export, 20251105_n2_hs_MALE_3.xlsx (15,512,227 bytes, sha256 0fbc41b7...), holds the curated 7,628
+statistics export, `<image>.xlsx` (15,512,227 bytes, sha256 0fbc41b7...), holds the curated 7,628
 spots (Class A 6,497, B 1,131) at constant diameter, each within 0.0013 um of one of the saved candidates, and the
 same 64 surfaces. It is an earlier curated export of the same project, not a re-export, so it is recorded beside the
 split (`tests/golden/rad51_spot_sources.json`, pinned in code by name, size and sha256) and the split, the roles and
@@ -2106,10 +2109,10 @@ Section 4.4 is above the 99.35 percent minimum as declared, so no decision was n
 like-for-like number is reported only.
 
 **The decisions and the folds.** The decisions file now keeps n2rad51_20260105a_HS_male_001 (entry 11, post hoc;
-like for like 0.9990); _003 and 20260105_n2_hs_1_MALE_1 are unchanged. `manifest_entry9.json`, written again at 14:43
+like for like 0.9990); _003 and n2rad51_20260105b_HS_male_001 are unchanged. `manifest_entry9.json`, written again at 14:43
 MDT with `--spot-sources` and both 4.4 tables, has spot truth for the six registered train and val gonads that had
 it, n2rad51_HS_male_000, n2rad51_20260105a_HS_male_001 and _002; n2rad51_HS_male_002, _003 and
-20260105_n2_hs_1_MALE_1 are excluded. Leave-one-gonad-out has nine folds (ten if n2rad51_HS_male_002's re-export
+n2rad51_20260105b_HS_male_001 are excluded. Leave-one-gonad-out has nine folds (ten if n2rad51_HS_male_002's re-export
 passes its checks); the substitutes and the val gonads do not change. net3d trains on the recipe's gonads, then
 n2rad51_HS_male_000, then the additions in record order (`bench_logo.py` `fold_training_order`).
 
@@ -2148,7 +2151,7 @@ not arrive on 2026-10-12. So step 4 runs with nine folds (the six registered, n2
 n2rad51_20260105a_HS_male_001 and _002); the re-export enters later as a further declared development revision, with
 ten folds, into folders of its own.
 
-`C:/Users/ryane/germquant_golden/run_revision_9folds.ps1` (helpers in `revision_9folds_helpers.py` next to it) runs
+`<golden-dir>/run_revision_9folds.ps1` (helpers in `revision_9folds_helpers.py` next to it) runs
 steps 2 to 4 below from a detached worktree of the entry-14 commit (entry 14 (a); entry 13 named its own), with every
 GPU step under the lock, a log line per step in `germquant_golden/revision_9folds.log` (command, start, end, exit
 code) and a stop at the first failure; its own files go to `$E/revision_9folds/`. `-DryRun` checks every command
@@ -2206,8 +2209,8 @@ project lead rebuilt the Spots of n2rad51_HS_male_002 in Imaris with region grow
 development revision of entry 13 (b).
 
 * **The file.** Saved on the lab NAS next to the original (1,501,317,079 bytes, 11:52:56 MDT), copied to
-  `C:/Users/ryane/n2_rad51_local/imaris/HS_ims2/` (sha256 7b06a0fb...). It now sits at the registered path
-  (`HS_ims2/20251105_n2_hs_MALE _002.ims`); the registered file (dc53183c...) moved to `HS_ims2_superseded/` with a
+  `<local data folder>/imaris/HS_ims2/` (sha256 7b06a0fb...). It now sits at the registered path
+  (`HS_ims2/<image>.ims`); the registered file (dc53183c...) moved to `HS_ims2_superseded/` with a
   README. 13,972 spots, all at radius 0.2 um, region growing off; Quality 6.847 (the registered filter said 6.84666;
   the instructions gave the rounded value); every other Spots and Surfaces creation parameter as registered; 82
   surfaces.
@@ -2249,7 +2252,7 @@ before any step of the ten-fold run; no test gonad was run, scored or opened.
   the superseded export had 0.9935; the creation parameters as registered, with region growing off and Quality 6.847.
 * **The spots.** Every spot of the superseded object is in the re-export at the identical position; the 21 extra spots
   are Class A, one of them in a traced nucleus. The 82 traced nuclei hold 1,829 spots (15 to 30 each), all Class A.
-* **The ten-fold launcher.** `C:/Users/ryane/germquant_golden/run_revision_10folds.ps1` with
+* **The ten-fold launcher.** `<golden-dir>/run_revision_10folds.ps1` with
   `revision_10folds_helpers.py`: step 3 for the new fold (`manifest_entry17.json` again with the re-export's 4.4 table,
   its check, the existing bench cache of n2rad51_HS_male_002 verified and reused, its golden reproduction), then step 4
   below in full with ten folds, into `$B/entry17/revision_10folds/` and model and parameter files ending in `_10folds`;
@@ -2350,6 +2353,8 @@ tuned log 0.935 [0.539, 0.954], SpotMAX deployed 0.753 [0.282, 0.883] and the gr
 (entry 20 (c)). The leave-one-gonad-out estimates of this document stay development estimates; the directions of the
 test pairs agree with those of the ten-fold report except net3d against the tuned log on the F1 inside R (entry 21
 (g)). These are the first test results of the new methods, and everything from here on is post hoc.
+(From config hash 421f8fa2a6b5 the engine default differs from the 8666f07 recipe; here "SpotMAX deployed"
+keeps meaning the 8666f07 recipe, protocol changelog entry 23.)
 
 ### The revision plan (commands, order, compute)
 
@@ -2359,8 +2364,8 @@ entries 13 and 14 change documents only; the launcher runs from the commit of en
 (a)), so that every trial record carries the sha of a commit that holds the entry, in PowerShell with the
 repository's interpreter and PYTHONPATH set to that checkout's src (without it the `germquant` executable imports the
 main checkout's package, so `germquant ...` below runs as `python -m germquant ...`; entries 13 (c)(1) and 14
-(b)(4)); the launcher of "Entry 13" does this. `$G` is `C:/Users/ryane/germquant_golden`, `$B` is
-`$G/benchmarks/n2rad51_8666f07`, `$E` is `$B/entry9`, `$D` is `C:/Users/ryane/n2_rad51_hs_2026`, `$A` is
+(b)(4)); the launcher of "Entry 13" does this. `$G` is `<golden-dir>`, `$B` is
+`$G/benchmarks/n2rad51_8666f07`, `$E` is `$B/entry9`, `$D` is `<local copy folder>`, `$A` is
 `tests/golden/rad51_additions.json`.
 
 1. CPU, after the commit (entry 9 (d) and (e)); this was run on 2026-10-12 (results above).
@@ -2368,10 +2373,10 @@ main checkout's package, so `germquant ...` below runs as `python -m germquant .
 ```powershell
 $env:CUDA_VISIBLE_DEVICES = "-1"
 python scripts/check_addition_images.py --out $E/image_checks          # (d)(1) look at the PNGs; (d)(2)
-germquant imaris-truth "$D/20260105_N2_HS/20260105_n2_hs_MALE_1.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_001 --nd2 "$D/20260105_N2_HS/20260105_n2_hs_MALE_1.nd2" --frame-check
-germquant imaris-truth "$D/20260105_N2_HS/20260105_n2_hs_MALE_2.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_002 --nd2 "$D/20260105_N2_HS/20260105_n2_hs_MALE_2.nd2" --frame-check
-germquant imaris-truth "$D/20260105_N2_HS/20260105_n2_hs_MALE_3.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_003 --nd2 "$D/20260105_N2_HS/20260105_n2_hs_MALE_3.nd2" --frame-check
-germquant imaris-truth "$D/20260105_N2_HS_1/20260105_n2_hs_1_MALE_1.ims" --out $G/imaris_truth/n2rad51_20260105b_HS_male_001 --nd2 "$D/20260105_N2_HS_1/20260105_n2_hs_1_MALE_1.nd2" --spots-xlsx "$D/imaris_exports_20260113/20260105_n2_hs_1_MALE_1.xlsx" --xlsx-expect-sha256 8e035d67690229a325bbe85c9a51c1df55e58cdac46eed199a111057dab195ac --xlsx-expect-spots 6512 --xlsx-expect-surfaces 112
+germquant imaris-truth "$D/<n2rad51_20260105a_HS_male_001>.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_001 --nd2 "$D/<n2rad51_20260105a_HS_male_001>.nd2" --frame-check
+germquant imaris-truth "$D/<n2rad51_20260105a_HS_male_002>.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_002 --nd2 "$D/<n2rad51_20260105a_HS_male_002>.nd2" --frame-check
+germquant imaris-truth "$D/<n2rad51_20260105a_HS_male_003>.ims" --out $G/imaris_truth/n2rad51_20260105a_HS_male_003 --nd2 "$D/<n2rad51_20260105a_HS_male_003>.nd2" --frame-check
+germquant imaris-truth "$D/<n2rad51_20260105b_HS_male_001>.ims" --out $G/imaris_truth/n2rad51_20260105b_HS_male_001 --nd2 "$D/<n2rad51_20260105b_HS_male_001>.nd2" --spots-xlsx "$D/<imaris export folder>/<n2rad51_20260105b_HS_male_001>.xlsx" --xlsx-expect-sha256 8e035d67690229a325bbe85c9a51c1df55e58cdac46eed199a111057dab195ac --xlsx-expect-spots 6512 --xlsx-expect-surfaces 112
 # a manifest with the additions (their pipeline outputs do not exist yet; rebuilt in step 3)
 python scripts/benchmark_manifest.py --name n2rad51_8666f07 --out $G/benchmarks --manifest-file manifest_entry9.json --truth-root $G/imaris_truth --additions $A --additions-results-root $G/additions/8666f07
 python scripts/check_truth_assignment.py --manifest $B/manifest_entry9.json --additions $A --out $E/truth_assignment_check_additions.csv --tags n2rad51_20260105a_HS_male_001 n2rad51_20260105a_HS_male_002 n2rad51_20260105a_HS_male_003 n2rad51_20260105b_HS_male_001
@@ -2382,11 +2387,11 @@ python scripts/benchmark_manifest.py --name n2rad51_8666f07 --out $G/benchmarks 
 
 1b. CPU, entry 11 (run on 2026-10-12, 14:39 to 14:43 MDT, at e187f8b and 16a9188; results above): n2rad51_HS_male_000's
    truth from its recorded export, the manifest with the spot source, its section 4.4 check, the manifest again.
-   `$S` is `tests/golden/rad51_spot_sources.json`, `$E11` is `$B/entry11`, `$R` is `C:/Users/ryane/n2_rad51_local`.
+   `$S` is `tests/golden/rad51_spot_sources.json`, `$E11` is `$B/entry11`, `$R` is `<local data folder>`.
 
 ```powershell
 $env:CUDA_VISIBLE_DEVICES = "-1"
-germquant imaris-truth "$R/imaris/HS_ims2/20251105_n2_hs_MALE _.ims" --out $G/imaris_truth_spot_sources/n2rad51_HS_male_000 --nd2 "$R/20251105_N2_HS/20251105_n2_hs_MALE _.nd2" --spot-source $S
+germquant imaris-truth "$R/imaris/<n2rad51_HS_male_000>.ims" --out $G/imaris_truth_spot_sources/n2rad51_HS_male_000 --nd2 "$R/<n2rad51_HS_male_000>.nd2" --spot-source $S
 $MAN = "--name","n2rad51_8666f07","--out","$G/benchmarks","--manifest-file","manifest_entry9.json","--truth-root","$G/imaris_truth","--additions",$A,"--additions-results-root","$G/additions/8666f07","--spot-truth-decisions","tests/golden/rad51_additions_decisions.json","--spot-sources",$S,"--spot-sources-truth-root","$G/imaris_truth_spot_sources"
 python scripts/benchmark_manifest.py @MAN --truth-check $E/truth_assignment_check_additions.csv
 python scripts/check_truth_assignment.py --manifest $B/manifest_entry9.json --spot-sources $S --out $E11/truth_assignment_check_hs_male_000.csv --tags n2rad51_HS_male_000
@@ -2458,7 +2463,7 @@ python scripts/bench_reproduce_golden.py --manifest $B/manifest_entry9.json --ta
    `section_4_4`, and the top-level `reexports`. The ten-fold rerun waits for the checks of entry 17 (j) and runs only
    if they pass.
 
-   Entry 18 (2026-10-13): the checks passed, and `C:/Users/ryane/germquant_golden/run_revision_10folds.ps1` runs the
+   Entry 18 (2026-10-13): the checks passed, and `<golden-dir>/run_revision_10folds.ps1` runs the
    ten-fold rerun (section "Entry 18"): `$M` is `$B/manifest_entry17.json`, written again with the re-export's 4.4
    table, `$E` is `$B/entry17/revision_10folds`, `$NEW` is n2rad51_HS_male_000, n2rad51_HS_male_002 and the two
    additions, the search label is `10folds_log`, and the model and parameter files end in `_10folds`.
@@ -2840,13 +2845,13 @@ box, which is exact and keeps the memory at the largest component. The pipeline'
 
 ```powershell
 $env:PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True"
-germquant train-nuclei3d --cache C:/Users/ryane/germquant_golden/bench_cache `
-    --split-file tests/golden/rad51_split.json --out C:/Users/ryane/germquant_golden/models/nuclei3d_20261010 `
+germquant train-nuclei3d --cache <golden-dir>/bench_cache `
+    --split-file tests/golden/rad51_split.json --out <golden-dir>/models/nuclei3d_20261010 `
     --epochs 30 --steps-per-epoch 250 --batch-size 4 --patch 48,160,160 --seed 0 --patience 8 `
     --post-grid "h_um=0.2,0.4,0.6,0.8;fg_threshold=0.4,0.5,0.6;neighbour_weight=0,1" `
-    --prep-dir C:/Users/ryane/germquant_golden/models/nuclei3d_prep --device cuda
+    --prep-dir <golden-dir>/models/nuclei3d_prep --device cuda
 python scripts/benchmark_nuclei3d.py --manifest <manifest> --split val --coverage protocol --group-by condition `
-    --seed 20251105 --model C:/Users/ryane/germquant_golden/models/nuclei3d_20261010/model.pt --device cuda `
+    --seed 20251105 --model <golden-dir>/models/nuclei3d_20261010/model.pt --device cuda `
     --out <dir>
 ```
 
@@ -2859,7 +2864,7 @@ gonads, every epoch's losses, timing, memory, checkpoint sha256 and validation, 
 
 ### First training run and its val scores (2026-10-10)
 
-The model: `C:/Users/ryane/germquant_golden/models/nuclei3d_20261010/model.pt`, sha256
+The model: `<golden-dir>/models/nuclei3d_20261010/model.pt`, sha256
 `11920205258dceece3e2bd6053621cbce390177f2baa70b9f40eefc0980bbb83` (5,735,871 bytes), trained by commit
 02d8389 with seed 0 (21:31 to 22:45 UTC, 4458 s on the RTX 5090, of which 1553 s were the instance-step
 grid). It ran 16 epochs and stopped early (no new best in 8 validations); the selected epoch is 8, with the
@@ -2869,7 +2874,7 @@ grid points), within the protocol's budget of 60. Timing: 56 to 57 s per trainin
 memory allocated, 7.2 GB reserved), 114 to 162 s per validation of both gonads (13.4 to 13.7 GB reserved during
 the inference): 29 to 33 s of inference per gonad, 14 to 45 s for the instance step and 6 to 8 s for the scoring. The
 console log is `train_console.log` next to the model; a one-epoch smoke run of the same code on the real
-data, made before it, is kept in `C:/Users/ryane/germquant_golden/models/nuclei3d_work/dryrun/`.
+data, made before it, is kept in `<golden-dir>/models/nuclei3d_work/dryrun/`.
 
 Pooled val scores by epoch (protocol rule, F1 at IoU 0.5 / AP over 0.5 to 0.95; the per-gonad F1 of the
 heat-shock and the no-heat-shock hermaphrodite after the bar):
@@ -2907,7 +2912,7 @@ damping of the distance map at contacts adds seeds.
 8666f07 goldens' `<image>__nuclei_labels.tif` (Cellpose-SAM fine-tuned as `germline_nuclei_combined`, the
 pipeline's own path); nuclei3d is the frozen model through `segment_nuclei` on the whole stack (`--model`,
 CUDA, the size filter of 4 um3). Outputs under
-`C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/nuclei3d_val/` (`cellpose_golden_protocol`,
+`<golden-dir>/benchmarks/n2rad51_8666f07/nuclei3d_val/` (`cellpose_golden_protocol`,
 `nuclei3d_20261010_protocol`, and `cellpose_golden_auto`, `nuclei3d_20261010_auto` for the earlier rule).
 The whole-stack metrics of nuclei3d equal the training-time validation exactly (TP, FP, FN, AP and the
 z-extent error on both gonads). Intervals: cluster bootstrap by gonad, 1000 resamples, seed 20251105; with
@@ -2969,12 +2974,12 @@ stretch of this package, once, with no tuning:
 * Slices: `scripts/export_imaris_training_pairs.py` wrote 144 slice pairs from the six train gonads (8 per
   gonad and orientation, xy, xz and yz, each cutting at least 3 traced nuclei, seed 0; xz and yz stretched
   along z to the xy pixel size; each cropped to its traced labels plus 48 pixels; 2152 nucleus sections in
-  all) to `C:/Users/ryane/germquant_golden/models/cellpose_ft_imaris_pairs_20261010/`. The labels are the
+  all) to `<golden-dir>/models/cellpose_ft_imaris_pairs_20261010/`. The labels are the
   traced masks; the voxels nuclei3d leaves out of its loss (untraced Cellpose labels plus 0.5 um) were filled
   with the gonad's 1st DAPI percentile, since Cellpose's loss has no ignore label (9.1 to 28.4 million voxels
   per gonad). That fill changes the image the network sees (an untraced nucleus becomes a dark hole), a limit
   of this competitor.
-* Training: `germquant train-nuclei --pairs <pairs> --out C:/Users/ryane/germquant_golden/models/cellpose_ft_imaris_20261010
+* Training: `germquant train-nuclei --pairs <pairs> --out <golden-dir>/models/cellpose_ft_imaris_20261010
   --base <the deployed germline_nuclei_combined file> --epochs 100 --split-by series --min-train-masks 3
   --batch-size 8 --learning-rate 1e-5 --seed 0` on the RTX 5090 (992 s; one series group, so all 144 pairs
   trained and nothing was held out). Model `cellpose_ft_imaris_20261010`, sha256
@@ -3035,6 +3040,25 @@ segmenter, and on runtime nuclei3d is about 20 times faster.
   unlike the spot detectors this model saw heat-shocked males in training.
 * Runtime is a clear difference: about a minute per gonad against about twenty for Cellpose-SAM in 3D on the
   same GPU.
+
+## The previous default (`spotmax_8666f07`)
+
+From config hash 421f8fa2a6b5 `config/config.yaml` counts spots with other settings (protocol changelog entry
+23). The previous default, the 8666f07 recipe that this document calls "SpotMAX deployed" and that entry 21
+scored on test, is kept as `config/profiles/spotmax_8666f07.yaml`: every key at its value of config hash
+84bdda5a5230, with the same per-stage hashes (`tests/test_default_invariants.py`). The stage hashes cover the
+settings, not germquant's own code, and the spot code changed between 8666f07 and 68768d2 (the cutoff floor
+among other changes), so equal settings do not prove equal tables.
+
+The check on real images was run on 2026-12-17, on the CPU: the code of commit 68768d2 (0.2.0 changes no code
+in src/ apart from comments, docstrings, the version string and the `pipeline_version` fallback) with its
+`config/config.yaml` (config hash 84bdda5a5230, the settings of `spotmax_8666f07.yaml`) and the nuclei of the
+bc62476 outputs (`segmentation.nuclei.labels_from`), on the eight train and val RAD-51 gonads, compared with
+the bc62476 outputs by `scripts/regression_diff.py`. On all eight the spot tables, the nucleus tables,
+`spots.tif` and `nuclei_labels.tif` were equal; the other differences were floating-point rounding in the
+channel crosstalk table, the recorded segmentation method (a labels file) and the config hash; the comparison
+left out the `qc_flags` column. `spotmax_8666f07.yaml` itself was not run on real images. The check opened no
+truth file, computed no metric and left the four test gonads out.
 
 ## Tests
 

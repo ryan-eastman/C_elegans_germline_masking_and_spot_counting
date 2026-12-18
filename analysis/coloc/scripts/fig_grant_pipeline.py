@@ -9,8 +9,8 @@ import shutil
 
 from PIL import Image
 
-A = r"C:/Users/ryane/coloc_analysis/grant/assets"
-OUT = r"C:/Users/ryane/coloc_analysis/grant/pipeline_figure.svg"
+A = r"<work dir>/coloc_analysis/grant/assets"
+OUT = r"<work dir>/coloc_analysis/grant/pipeline_figure.svg"
 FONT = "Arial, Helvetica, sans-serif"
 GREY = "#5A6270"
 LIGHT = "#C9CED6"
@@ -226,7 +226,7 @@ P('</svg>')
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, "w", encoding="utf-8").write("\n".join(parts))
 print("wrote", OUT, f"{os.path.getsize(OUT) // 1024} KB")
-for d in [r"C:/Users/ryane/OneDrive/Desktop/germquant_figures"]:      # same folder pubstyle.save uses
+for d in [r"<work dir>/OneDrive/Desktop/germquant_figures"]:      # same folder pubstyle.save uses
     if os.path.isdir(d):
         shutil.copy(OUT, os.path.join(d, "pipeline_figure_grant.svg"))
         print("copied to", d)

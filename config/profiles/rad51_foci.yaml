@@ -1,7 +1,8 @@
 # Profile: RAD-51 foci counting only (nuclei -> germline -> axis -> SpotMAX spots).
 # Overlays config/config.yaml; select with `germquant run X.nd2 --profile rad51_foci --out ...`.
-# A profile carries its own config_hash (base text + this text), so runs made with it are a new recipe;
-# runs made with config/config.yaml itself keep their historical hash.
+# A profile carries its own config_hash (base text + this text). It follows config/config.yaml, so its spot
+# counter changed with config hash 421f8fa2a6b5; the previous counter with this profile's other keys is the
+# overlay in README.md, "Before you trust the numbers".
 extends: config.yaml
 
 coloc:

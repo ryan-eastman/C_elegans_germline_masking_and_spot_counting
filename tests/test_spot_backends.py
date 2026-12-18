@@ -213,7 +213,8 @@ def test_spotmax_wrapper_matches_the_reference_implementation():
     stack = _synthetic_stack()
     labels = cc_label(stack.data[0] > 1000).astype(np.int32)       # the 12 synthetic nuclei (+ junk blobs)
     rad = stack.data[2]
-    params = {"thresholding_method": "threshold_triangle", "effect_size_min": 3.0}   # the pipeline's values
+    # the previous default's values
+    params = {"thresholding_method": "threshold_triangle", "effect_size_min": 3.0}
     ref = detect_spots_spotmax(rad, labels, stack.spacing, **params)
     via_default = detect_spots(rad, labels, stack.spacing, **params)               # backend defaults to spotmax
     via_name = detect_spots(rad, labels, stack.spacing, backend="spotmax", cfg_section={"log": {}}, **params)

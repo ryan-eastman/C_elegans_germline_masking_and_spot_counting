@@ -1,7 +1,7 @@
 """Build benchmarks/<name>/manifest.json: the pre-registered split joined with what exists on disk.
 
     python scripts/benchmark_manifest.py --truth-root <dir> [--name n2rad51]
-        [--split tests/golden/rad51_split.json] [--results-root C:/Users/ryane/germquant_golden/8666f07]
+        [--split tests/golden/rad51_split.json] [--results-root <golden-dir>/8666f07]
         [--out benchmarks] [--truth-file masks={stem}__imaris_labels.tif ...]
         [--additions tests/golden/rad51_additions.json --additions-results-root DIR
          --truth-check CSV [CSV ...] --spot-truth-decisions tests/golden/rad51_additions_decisions.json]
@@ -51,6 +51,7 @@ scoring scripts find next to the manifest, stay the same files.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -59,13 +60,14 @@ sys.path.insert(0, str(REPO / "src"))
 
 from germquant.validate import benchmark_split as bs  # noqa: E402
 
-DEFAULT_RESULTS_ROOT = "C:/Users/ryane/germquant_golden/8666f07"
+DEFAULT_RESULTS_ROOT = os.environ.get("GERMQUANT_RESULTS_ROOT")    # e.g. <golden-dir>/8666f07
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--split", default=str(REPO / "tests" / "golden" / "rad51_split.json"))
-    ap.add_argument("--results-root", default=DEFAULT_RESULTS_ROOT, help="pipeline outputs, one folder per tag")
+    ap.add_argument("--results-root", default=DEFAULT_RESULTS_ROOT, required=DEFAULT_RESULTS_ROOT is None,
+                    help="pipeline outputs, one folder per tag (default: $GERMQUANT_RESULTS_ROOT)")
     ap.add_argument("--truth-root", required=True, help="folder with the <stem>__imaris_* truth files")
     ap.add_argument("--name", help="benchmark name (default: the split's name)")
     ap.add_argument("--out", default=str(REPO / "benchmarks"), help="root for <name>/manifest.json")

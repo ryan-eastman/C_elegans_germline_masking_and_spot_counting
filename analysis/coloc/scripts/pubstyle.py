@@ -71,7 +71,7 @@ def save(fig, stem):
     for ext, dpi in [("pdf", None), ("png", 600)]:
         out = f"{stem}.{ext}"
         fig.savefig(out, dpi=dpi, bbox_inches="tight")
-    desk = r"C:/Users/ryane/OneDrive/Desktop/germquant_figures"
+    desk = r"<work dir>/OneDrive/Desktop/germquant_figures"
     if os.path.isdir(desk):
         shutil.copy(f"{stem}.png", desk)
         shutil.copy(f"{stem}.pdf", desk)

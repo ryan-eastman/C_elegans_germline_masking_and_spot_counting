@@ -26,7 +26,7 @@ Added modules are post-stages: one class declaring required and produced kinds (
 
 Three model classes, trainers wrapped not written; every model gets a sha256 (already in the segment sub-hash and done marker) and is selected through a profile, never by editing config.yaml.
 
-- Nuclei: `cellpose.train.train_seg` (as in scripts/train_nucleus_model_combined.py), in-process, not finetune.py's CLI subprocess. `export-training` writes slice pairs from a run's own labels so users correct rather than draw. Split by source image, never by slice: the June split leaked adjacent crops and the F1 0.98 has no leak-free provenance. Held-out `segmentation_metrics` against the current model, and a model card (bioimage.io fields, training-set sha256s, the split) before `register-model` accepts it.
+- Nuclei: `cellpose.train.train_seg` (as in scripts/train_nucleus_model_combined.py), in-process, not finetune.py's CLI subprocess. `export-training` writes slice pairs from a run's own labels so users correct rather than draw. Split by source image, never by slice: the June split leaked adjacent crops, so the model's F1 from that split has no leak-free provenance. Held-out `segmentation_metrics` against the current model, and a model card (bioimage.io fields, training-set sha256s, the split) before `register-model` accepts it.
 - Spots: tune before train, with the cv_detect sweep in the Spots widget. SpotMAX 1.3.1 ships an undocumented 3D U-Net trainer; ask its authors before building. Spotiflow (0.6.5, nothing since mid-2025) is the fallback, off until cross-validated against Imaris counts.
 - Masks (granules, envelope, SC): ilastik or Labkit outside the plugin, probability maps imported; no trainer written.
 
@@ -68,11 +68,11 @@ Qt clashes (one binding, separate venv). napari API churn (pin the minor version
 - Priority against SC calibration, COSA-1 and Alpine? Phases 0 to 2 first, then reassess.
 - Licence and credit for KoehlerLab labels and others' models? MIT like germquant; cards carry provenance.
 
-## 10. Three sentences for the PI
+## 10. Summary
 
-The lab pipeline stays as it is, name, commands and byte-identical numbers included, and becomes the engine behind a thin napari plugin that other labs can install, point at their own 3D stacks, extend with their own measurement step, and use to fine-tune nucleus and spot models from their corrections with held-out evaluation. We write only glue; the viewer, label editing, spot tuning and training come from napari, Cell-ACDC, SpotMAX, Cellpose and Spotiflow, which other people maintain. About fifteen focused weeks; an outside lab can try it after three; the first thing we need from you is that lab's name.
+The lab pipeline stays as it is, name, commands and byte-identical numbers included, and becomes the engine behind a thin napari plugin that other labs can install, point at their own 3D stacks, extend with their own measurement step, and use to fine-tune nucleus and spot models from their corrections with held-out evaluation. We write only glue; the viewer, label editing, spot tuning and training come from napari, Cell-ACDC, SpotMAX, Cellpose and Spotiflow, which other people maintain. About fifteen focused weeks; an outside lab can try it after three; the first thing needed is the name of that lab.
 
-## 11. Clarified scope (Ryan, 2026-10-09)
+## 11. Clarified scope (project lead, 2026-10-09)
 
 The target is a general framework applied to other systems, cultured cells and yeast first: a modular interface
 where a user selects models and plugins trained or tuned for their system and runs, and which is trainable on
@@ -100,7 +100,7 @@ Additions on the germquant side, all additive and golden-gated: readers beyond n
 OME-Zarr); a 2D path (cell culture is often 2D or thin stacks; the pipeline is 3D-only today); a generic
 channel map and profile; the backend interface for the segment stage. The worm stages do not change.
 
-Time-lapse (Ryan, 2026-10-09, later the same day): the lab needs time-lapse quantification for its own
+Time-lapse (project lead, 2026-10-09, later the same day): the lab needs time-lapse quantification for its own
 C. elegans live imaging regardless, so time-lapse is in scope as a module set rather than left to Cell-ACDC.
 Per-timepoint quantification reuses every existing stage on each timepoint's stack (a T-aware reader and a loop,
 both additive, with provenance per timepoint). Tracking is a pluggable backend, not a tracker of our own:
@@ -110,9 +110,9 @@ correction (registration before linking) and validation of linking against a few
 packed, moving tissue. First dataset: the lab's own live series (for example the October 2026 GFP::SYP-2 5-minute,
 2-hour series on the NAS). Yeast and cell-culture labs get time-lapse through the same backends.
 
-Decisions for the PI: which system first, yeast or mammalian culture, and which lab supplies a few stacks; and whether the time-lapse module is built on the lab's own live data before or after the generic fixed-image path.
+Open decisions: which system first, yeast or mammalian culture, and which lab supplies a few stacks; and whether the time-lapse module is built on the lab's own live data before or after the generic fixed-image path.
 
-## 12. Interface requirement (Ryan, 2026-10-09)
+## 12. Interface requirement (project lead, 2026-10-09)
 
 The tool must be usable without code and must also run headless. Both paths drive the same engine and write
 the same files, so numbers are identical whichever way a run was started.
@@ -137,31 +137,31 @@ design passes.
 
 ### 1. Rewrite Cellpose and SpotMAX? No.
 
-[Cellpose-SAM](https://www.biorxiv.org/content/10.1101/2025.04.28.651001v1.full) was trained on 22,826 images with 3.34 million ROIs from 18 public datasets, 20 hours on eight H200 GPUs per run, by an HHMI team. At 300 to 600 objects per hour (the [original Cellpose](https://www.biorxiv.org/content/10.1101/2020.02.02.931238v1.full) annotation rate) those labels alone are 5,600 to 11,000 hours, and your fine-tune already recalls 0.957 to 1.0 of Imaris-traced nuclei, so there is no metric left to win. [SpotMAX](https://pmc.ncbi.nlm.nih.gov/articles/PMC13524050/) (Science Advances 2026) is 45k lines plus 130k of Cell-ACDC, validated on 20,692 spots, and its C. elegans COSA-1 case made fewer errors than the expert annotator. germquant calls these engines from two files (segment/nuclei.py, 143 lines; spots/detect.py, 212 lines), about 800 of 6,460 lines. Every benchmark in hand (11 byte-identical goldens, 12-gonad Imaris cross-validation) is bound to pinned cellpose 4.2.1.1 and spotmax 1.3.1; a rewrite zeroes it and invites "why not the published tools?"
+[Cellpose-SAM](https://www.biorxiv.org/content/10.1101/2025.04.28.651001v1.full) was trained on 22,826 images with 3.34 million ROIs from 18 public datasets, 20 hours on eight H200 GPUs per run, by an HHMI team. At 300 to 600 objects per hour (the [original Cellpose](https://www.biorxiv.org/content/10.1101/2020.02.02.931238v1.full) annotation rate) those labels alone are 5,600 to 11,000 hours, and the lab's fine-tune already finds nearly all Imaris-traced nuclei on the lab's images (the paper on germquant, in preparation, reports the numbers), so a rewrite has little left to win. [SpotMAX](https://pmc.ncbi.nlm.nih.gov/articles/PMC13524050/) (Science Advances 2026) is 45k lines plus 130k of Cell-ACDC, validated on 20,692 spots, and its C. elegans COSA-1 case made fewer errors than the expert annotator. germquant calls these engines from two files (segment/nuclei.py, 143 lines; spots/detect.py, 212 lines), about 800 of 6,460 lines. Every benchmark in hand (11 byte-identical goldens, 12-gonad Imaris cross-validation) is bound to pinned cellpose 4.2.1.1 and spotmax 1.3.1; a rewrite zeroes it and invites "why not the published tools?"
 
-### 2. What is yours, and how to frame it
+### 2. What the paper covers
 
-The paper is the layer above the engines: SYP-seeded germline isolation (spot recall 0.995, 14 gonads) and gonad linearization; the RAD-51 recipe (axial PSF-split diagnosis of the 1.6x over-count, z-column merge, triangle threshold plus effect size 3; gonad-mean CCC 0.958 HS, 0.805 noHS); the fine-tuned nucleus model and synthetic generator (stock cpsam collapses on orthogonal reslices, F1 0.17 vs 0.66); lamin-envelope masks; the distance-matched partition coefficient with rotation null and z-shift floor (your most original measurement, robust across 18 configs); the Imaris-matched granule recipe (3187 vs 3186); the stage registry, per-stage provenance hashes and byte-identical golden gate. Frame it as [SMINT](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946760/) did: "the primary contribution is the validated computational and experimental workflow"; the journal judges "the innovation and utility of the method itself" ([launch editorial](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017128/)). Report for one readout, Article for the framework with a second system, Resource for the automated-versus-Imaris comparison.
+The methods germquant adds above the engines (SYP-seeded germline isolation and gonad linearization, the RAD-51 recipe, the fine-tuned nucleus model and synthetic generator, the lamin-envelope masks, the distance-matched partition coefficient, the Imaris-matched granule recipe, and the stage registry, per-stage provenance hashes and golden gate) and their validation on the lab's images are described in the paper on germquant, which is in preparation. Its numbers are not repeated in this proposal.
 
 ### 3. Where in-house work could pay off
 
-- A 3D-native nucleus backend. Cellpose-SAM is 2D-trained; your fine-tune gets F1 0.98 in xy but 0.66 orthogonal. Painting gonad volumes (about 600 nuclei each; the only public worm 3D set is [larval somatic tissue](https://mlanthology.org/wacv/2020/weigert2020wacv-starconvex)) for StarDist-3D or a 3D flow model could be worth it. Bar: grouped held-out 3D instance F1 above the current model, as [AIstain](https://pmc.ncbi.nlm.nih.gov/articles/PMC12664894/) had to beat Cellpose 3 and SAM2 head to head.
+- A 3D-native nucleus backend. Cellpose-SAM is 2D-trained, and the lab's fine-tune scores lower on orthogonal reslices than in xy. Painting gonad volumes (about 600 nuclei each; the only public worm 3D set is [larval somatic tissue](https://mlanthology.org/wacv/2020/weigert2020wacv-starconvex)) for StarDist-3D or a 3D flow model could be worth it. Bar: grouped held-out 3D instance F1 above the current model, as [AIstain](https://pmc.ncbi.nlm.nih.gov/articles/PMC12664894/) had to beat Cellpose 3 and SAM2 head to head.
 - The four SpotMAX calls, only if licensing forces it: a clean-room few hundred lines on scikit-image, or [Spotiflow](https://github.com/weigertlab/spotiflow) (BSD-3) as backend. Bar: parity on the cv_detect harness against the 12 Imaris gonads.
 
-### 4. Precedents
+### 4. Related tools
 
-In Cell Reports Methods: [SCAMPR](https://pmc.ncbi.nlm.nih.gov/articles/PMC9606134/) (Cellpose), [MCA](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946746/) (Cellpose, StarDist), [FLIM Playground](https://pmc.ncbi.nlm.nih.gov/articles/PMC13494553/), [Convpaint](https://pmc.ncbi.nlm.nih.gov/articles/PMC13030958/), SMINT, and [LAM](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017226/), the midgut analogue of your linearization and staging. Elsewhere: [Cell-ACDC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9356409/) (BMC Biology), [TrackMate 7](https://www.nature.com/articles/s41592-022-01507-1) (Nature Methods), [Celldetective](https://api.elifesciences.org/articles/105302) (eLife, "rather than reinventing existing efficient solutions"), [GoNuclear](https://pmc.ncbi.nlm.nih.gov/articles/PMC11273294/) (Development). Occupied ground to position against: your lab's [Toraason 2021](https://academic.oup.com/genetics/article/217/3/iyab010/6117234) and the Koehler [germlineNuclei model](https://pmc.ncbi.nlm.nih.gov/articles/PMC10750166/).
+Published tools built on the same engines or for similar data: [SCAMPR](https://pmc.ncbi.nlm.nih.gov/articles/PMC9606134/) (Cellpose), [MCA](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946746/) (Cellpose, StarDist), [FLIM Playground](https://pmc.ncbi.nlm.nih.gov/articles/PMC13494553/), [Convpaint](https://pmc.ncbi.nlm.nih.gov/articles/PMC13030958/), [SMINT](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946760/), [LAM](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017226/) (a midgut analogue of the linearization and staging), [Cell-ACDC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9356409/), [TrackMate 7](https://www.nature.com/articles/s41592-022-01507-1), [Celldetective](https://api.elifesciences.org/articles/105302) and [GoNuclear](https://pmc.ncbi.nlm.nih.gov/articles/PMC11273294/). For the C. elegans germline: [Toraason et al. 2021](https://academic.oup.com/genetics/article/217/3/iyab010/6117234) and the Koehler [germlineNuclei model](https://pmc.ncbi.nlm.nih.gov/articles/PMC10750166/).
 
 ### 5. Gaps
 
-1. Ground truth unpinned: NAS xlsx copies give about half the June coloc counts (HERM_001 3.45 vs 5.81); the pipeline itself reproduces June exactly. Settle and sha256-pin before quoting any correlation.
-2. No 3D instance F1 on your own images (all F1 is 2D, on Koehler data).
+1. Ground truth unpinned: the NAS spreadsheet copies did not match the June coloc counts, while the pipeline itself reproduces June exactly. Settle and sha256-pin before quoting any correlation.
+2. No 3D instance F1 on the lab's own images (all F1 is 2D, on Koehler data).
 3. One date, microscope and genotype; es=3 is a knife edge.
 4. No head-to-head against Toraason 2021, stock Cell-ACDC plus SpotMAX, or Imaris on the same images.
 5. SC tracer synthetic-only; staging manual with no inter-rater statistic; partition biology confounded by session and exposure.
 6. Time-lapse, system packs, napari plugin and training loop are proposal text.
-7. Hygiene: no CI, LICENSE file, CITATION.cff, release DOI or demo data; the journal requires code and data deposited at submission, a Limitations section and a STAR key resources table.
+7. Hygiene (as of 2026-10-09): no CI, LICENSE file, CITATION.cff, release DOI or demo data.
 
 ### 6. Licences
 
-germquant is MIT; Cellpose is BSD-3 (weights trained on CC-BY-NC data; note that in the model card). SpotMAX is contradictory: LICENSE and README say GPL-3.0, pyproject and PyPI say BSD-3. Treat it as GPL-3 until Padovani answers; fine as an optional extra, it bites only when shipped inside your Docker or Apptainer image. Not a barrier for the paper ([u-track3D](https://github.com/DanuserLab/u-track3D) is GPL MATLAB and published there). Cell-ACDC, Spotiflow, scikit-image and trackpy are BSD-3. Remove the unused AGPL pymupdf from the venv. Update the SpotMAX citation to Science Advances; Spotiflow is not dormant (0.6.5, June 2026).
+germquant is MIT; Cellpose is BSD-3 (weights trained on CC-BY-NC data; note that in the model card). SpotMAX is contradictory: LICENSE and README say GPL-3.0, pyproject and PyPI say BSD-3. Treat it as GPL-3 until its authors clarify; fine as an optional extra, it bites only when shipped inside a germquant Docker or Apptainer image. Not a barrier for the paper ([u-track3D](https://github.com/DanuserLab/u-track3D) is GPL MATLAB and published there). Cell-ACDC, Spotiflow, scikit-image and trackpy are BSD-3. Remove the unused AGPL pymupdf from the venv. Update the SpotMAX citation to Science Advances; Spotiflow is not dormant (0.6.5, June 2026).

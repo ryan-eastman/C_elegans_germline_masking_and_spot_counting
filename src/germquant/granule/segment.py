@@ -103,8 +103,8 @@ def segment_granules_tophat(
     imaris_tophat`), ported verbatim from analysis/coloc/scripts/pc_lamin_worker.segment_granules:
     gaussian-smoothed channel minus a wider gaussian (a top-hat), thresholded at k x the noise level
     estimated from the negative residuals inside the region, connected components, and a physical
-    volume gate applied to count x voxel volume exactly as the script did. Calibrated on HS_male_008
-    against Ryan's Imaris count (3187 v 3186); intended for the cytoplasm shell outside the lamin
+    volume gate applied to count x voxel volume exactly as the script did. Calibrated on one lab image
+    against a hand Imaris count; intended for the cytoplasm shell outside the lamin
     envelope. Returns (labels, per-granule table) like `segment_granules`."""
     from scipy import ndimage as ndi
 

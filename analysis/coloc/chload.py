@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, r"C:\Users\ryane\C_elegans_germline_masking_and_spot_counting\src")
+sys.path.insert(0, r"<work dir>\C_elegans_germline_masking_and_spot_counting\src")
 from germquant.io import read_stack
 
 SP = np.array([0.2, 0.1083, 0.1083])

@@ -7,10 +7,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
 import chload
 
-CA = r"C:/Users/ryane/coloc_analysis"
+CA = r"<work dir>/coloc_analysis"
 vox_um3 = float(np.prod(chload.SP))
 z = pd.read_csv(f"{CA}/pc_zone_all.csv")
 c = pd.read_csv(f"{CA}/pc_clean13.csv")[["image_id", "lamin_PC_dm", "lamin_zsh", "lamin_PC_specific"]]

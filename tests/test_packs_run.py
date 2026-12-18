@@ -1,7 +1,8 @@
 """Running a pack (design 3.10, 3.11, 6.9 and 9; P1 acceptance 2 and 9, gate G8 for the test pack).
 
-* api.resolve_config(pack="celegans_germline").hash is 84bdda5a5230, and for rad51_foci, segmentation_only,
-  n2_sc, ccw77_partition and live_syp2 the pack route's hash equals the --profile hash.
+* api.resolve_config(pack="celegans_germline").hash is 421f8fa2a6b5 (config/config.yaml), and for
+  rad51_foci, segmentation_only, n2_sc, ccw77_partition, live_syp2 and spotmax_8666f07 the pack
+  route's hash equals the --profile hash.
 * On the synthetic gonad, `run --pack celegans_germline` and `run --config config/config.yaml` write the same
   file list, cell-identical tables and equal done markers (every key but finished); the manifests differ only
   by the pack and runtime keys (and the time stamp), the stage records only by pack, runtime and post_run.
@@ -37,9 +38,13 @@ IID = "20251105_n2_nohs_HERM_001"
 
 
 def test_celegans_pack_hashes_equal_the_frozen_files():
-    assert api.resolve_config(pack="celegans_germline").hash == "84bdda5a5230"
-    assert api.resolve_config(pack="celegans_germline@0.1.0", recipe="default").hash == "84bdda5a5230"
-    for recipe in ("rad51_foci", "segmentation_only", "n2_sc", "ccw77_partition", "live_syp2"):
+    assert api.resolve_config(pack="celegans_germline").hash == "421f8fa2a6b5"
+    default = api.resolve_config(pack="celegans_germline@0.2.0", recipe="default")
+    assert default.hash == "421f8fa2a6b5"
+    previous = api.resolve_config(pack="celegans_germline", recipe="spotmax_8666f07")
+    assert previous.hash == "973ea460c133"
+    for recipe in ("rad51_foci", "segmentation_only", "n2_sc", "ccw77_partition", "live_syp2",
+                   "spotmax_8666f07"):
         assert api.resolve_config(pack="celegans_germline", recipe=recipe).hash == api.resolve_config(profile=recipe).hash
     cfg = api.resolve_config(pack="celegans_germline")
     assert cfg.pack_record["id"] == "celegans_germline" and cfg.pack_record["source"] == "builtin"
@@ -100,7 +105,7 @@ def test_pack_and_config_routes_write_the_same_files(tmp_path, patched_reader, c
     assert set(pa) - set(pb) == {"pack", "runtime"} and not set(pb) - set(pa)
     assert {k: v for k, v in pa.items() if k not in ("pack", "runtime", "run_timestamp")} == \
            {k: v for k, v in pb.items() if k != "run_timestamp"}
-    assert pa["config_hash"] == "84bdda5a5230" and pa["pack"]["id"] == "celegans_germline"
+    assert pa["config_hash"] == "421f8fa2a6b5" and pa["pack"]["id"] == "celegans_germline"
     assert set(pa["runtime"]) == {"device_requested", "device_selected", "torch_version", "cuda_available",
                                   "python", "platform"}
     sa, sb = _json(out_pack / f"{IID}__stages.json"), _json(out_cfg / f"{IID}__stages.json")

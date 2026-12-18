@@ -1,9 +1,9 @@
 #!/bin/bash
-# After Ryan re-traces the pachytene region: rezone from the saved polylines, recompute the zone PCs for
+# After the project lead re-traces the pachytene region: rezone from the saved polylines, recompute the zone PCs for
 # every traced, non-excluded ccw77 gonad, rebuild the tables and the trace-dependent figures.
 # Usage: bash scripts/rerun_after_retrace.sh          (log: staging/rerun_after_retrace.log)
-PY="C:/Users/ryane/C_elegans_germline_masking_and_spot_counting/.venv/Scripts/python.exe"
-CA="C:/Users/ryane/coloc_analysis"
+PY="<work dir>/C_elegans_germline_masking_and_spot_counting/.venv/Scripts/python.exe"
+CA="<work dir>/coloc_analysis"
 cd "$CA"
 LOG="$CA/staging/rerun_after_retrace.log"
 export PYTHONIOENCODING=utf-8 MPLBACKEND=Agg
@@ -12,7 +12,7 @@ mkdir -p pc_zone_rows_v3_pre_retrace && cp pc_zone_rows/*.json pc_zone_rows_v3_p
 "$PY" scripts/rezone_all.py >> "$LOG" 2>&1 || { echo "rezone FAILED" >> "$LOG"; exit 1; }
 IDS=$("$PY" -c "
 import json, sys
-sys.path.insert(0, r'C:\Users\ryane\coloc_analysis'); import chload
+sys.path.insert(0, r'<work dir>\coloc_analysis'); import chload
 t = json.load(open('staging/pachytene_traces.json', encoding='utf-8'))
 print(' '.join(k for k, v in t.items() if 'ccw77' in k and v.get('status') == 'traced' and not chload.is_excluded(k)))")
 echo "zone worker on: $IDS" >> "$LOG"

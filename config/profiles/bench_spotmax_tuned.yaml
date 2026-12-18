@@ -1,6 +1,7 @@
 # Profile: SpotMAX (the deployed detector) with the parameters selected when it was re-tuned on the RAD-51
 # benchmark's train and val gonads, selected by the D3 germline objective (package D3,
-# 2026-10-10; docs/BENCHMARK.md, "Tuning on train and val"). Overlays config/config.yaml and changes only
+# 2026-10-10; docs/BENCHMARK.md, "Tuning on train and val"). Overlays
+# config/profiles/spotmax_8666f07.yaml (the default it was selected against) and changes only
 # spots: keys (here gauss_sigma_um 0.08 -> 0.12 and effect_size_min 3.0 -> 3.5; the other two are the
 # base values, written out); select it with `germquant run X.nd2 --profile bench_spotmax_tuned --out ...`.
 #
@@ -16,11 +17,11 @@
 #
 # Selected set: smS2_tri_r0.3_g0.12_e3.5, params sha256
 # ec4917519441db8886c9d0037d114042c1ace703927640fa1a7173bcdce5f0cd (trial records in
-# C:/Users/ryane/germquant_golden/benchmarks/n2rad51_8666f07/trials.jsonl, stages S2 and val).
-extends: config.yaml
+# <golden root>/benchmarks/n2rad51_8666f07/trials.jsonl, stages S2 and val).
+extends: spotmax_8666f07.yaml
 
 spots:
-  thresholding_method: threshold_triangle   # as in config.yaml
-  spot_radius_um: 0.3                        # as in config.yaml
-  gauss_sigma_um: 0.12                       # 0.08 in config.yaml
-  effect_size_min: 3.5                       # 3.0 in config.yaml
+  thresholding_method: threshold_triangle   # as in spotmax_8666f07.yaml
+  spot_radius_um: 0.3                        # as in spotmax_8666f07.yaml
+  gauss_sigma_um: 0.12                       # 0.08 in spotmax_8666f07.yaml
+  effect_size_min: 3.5                       # 3.0 in spotmax_8666f07.yaml

@@ -8,7 +8,7 @@ later, the results written against it. The protocol that governs the RAD-51 benc
 carries workstation paths, exists flags and a timestamp):
 
     python scripts/benchmark_manifest.py --truth-root <folder with the <stem>__imaris_* files>
-        [--results-root C:/Users/ryane/germquant_golden/8666f07] [--name n2rad51] [--out benchmarks]
+        [--results-root <golden-dir>/8666f07] [--name n2rad51] [--out benchmarks]
 
 Each entry pairs one gonad's role in the split with its `.nd2`, its `.ims`, the pipeline output files
 under `<results-root>/<tag>/` and the Imaris truth files under `--truth-root`, each with an exists

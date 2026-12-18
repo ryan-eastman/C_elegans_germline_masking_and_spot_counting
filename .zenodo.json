@@ -1,0 +1,41 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "title": "germquant: nucleus segmentation and RAD-51 spot counting in C. elegans germlines",
+  "description": "germquant quantifies confocal images of the C. elegans germline in 3D. It segments nuclei with a fine-tuned Cellpose-SAM model, decides which nuclei belong to the gonad, fits the gonad axis and counts RAD-51 foci in each nucleus with SpotMAX. Optional stages measure SYP / PGL-1 colocalization, trace the synaptonemal complex and stage pachytene from hand-drawn lines. It also runs time-lapse movies (drift registration and nucleus tracking), other samples through system packs (recipes with pinned models) and whole studies as project folders, which the napari-germquant plugin can drive. Every output table records the code version, the git commit and the settings fingerprint of the run that made it.",
+  "creators": [
+    {
+      "name": "Eastman, Ryan",
+      "affiliation": "Colorado State University"
+    }
+  ],
+  "keywords": [
+    "C. elegans",
+    "germline",
+    "meiosis",
+    "RAD-51",
+    "nucleus segmentation",
+    "spot counting",
+    "Cellpose",
+    "SpotMAX",
+    "confocal microscopy"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ryan-eastman/napari-germquant",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "10.1101/2025.04.28.651001",
+      "relation": "references",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.1126/sciadv.adw3811",
+      "relation": "references",
+      "resource_type": "publication-article"
+    }
+  ]
+}

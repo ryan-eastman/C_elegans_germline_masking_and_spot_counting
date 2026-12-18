@@ -5,9 +5,10 @@
   ``extends: pack:test_pack@0.1.0/basic`` resolves; an unknown pack or recipe raises FileNotFoundError that
   lists the candidates tried and the packs available.
 * Every config and profile of the checkout resolves its extends to the same file as today's rule (rule R4).
-* An edited recipe extending pack:celegans_germline@0.1.0/default gives the same stage hashes when the engine
-  config root moves (the built-in root monkeypatched to one temporary copy of config/ and the pack, then to
-  another; a fixed model digest); the same for an edited recipe on the test pack copied under two roots.
+* An edited recipe extending pack:celegans_germline@0.2.0/default gives the same stage hashes when
+  the engine config root moves (the built-in root monkeypatched to one temporary copy of config/
+  and the pack, then to another; a fixed model digest); the same for an edited recipe on the test
+  pack copied under two roots.
 * An out-of-repo overlay with an absolute extends path keeps today's stage hashes.
 """
 from __future__ import annotations
@@ -117,7 +118,8 @@ def test_edited_celegans_recipe_hashes_alike_when_the_engine_root_moves(pack_env
     study = tmp_path / "study"
     study.mkdir()
     prof = study / "edited.yaml"
-    prof.write_text("extends: pack:celegans_germline@0.1.0/default\nspots:\n  effect_size_min: 3.5\n", encoding="ascii")
+    text = "extends: pack:celegans_germline@0.2.0/default\nspots:\n  effect_size_min: 3.5\n"
+    prof.write_text(text, encoding="ascii")
     results = []
     for name in ("engine_a", "deeper/engine b"):
         root = _engine_root_copy(tmp_path / name)

@@ -1,4 +1,4 @@
-"""AMOUNT of SYP-3 in P granules, not just its partitioning ratio (Ryan, 2026-08-24: "I can see overlap in
+"""AMOUNT of SYP-3 in P granules, not just its partitioning ratio (project lead, 2026-08-24: "I can see overlap in
 males but not herms, the graph says they're the same"). The partition coefficient divides granule SYP by
 neighbouring cytoplasmic SYP; in HS males both rise, in herms both are near zero, so the ratio hides the
 difference the eye sees. Per gonad, background-subtracted:
@@ -17,8 +17,8 @@ import pandas as pd
 import tifffile
 from scipy import ndimage as ndi
 
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis")
-sys.path.insert(0, r"C:\Users\ryane\coloc_analysis\scripts")
+sys.path.insert(0, r"<work dir>\coloc_analysis")
+sys.path.insert(0, r"<work dir>\coloc_analysis\scripts")
 import chload
 import crescent_axis as ca
 
@@ -27,8 +27,8 @@ SPACING = tuple(SP)
 VVOL = float(SP.prod())
 CYTO = 2.5
 SMOOTH_UM, BG_UM, K, VMIN, VMAX = 0.15, 0.513, 4.48, 0.003, 15.0
-OUT = r"C:/Users/ryane/coloc_analysis/amount_metrics.csv"
-META = pd.read_csv(r"C:/Users/ryane/coloc_analysis/acquisition_metadata.csv").set_index("iid")
+OUT = r"<work dir>/coloc_analysis/amount_metrics.csv"
+META = pd.read_csv(r"<work dir>/coloc_analysis/acquisition_metadata.csv").set_index("iid")
 IIDS = [i for i in META.index if not chload.is_excluded(i)]
 
 rows = []

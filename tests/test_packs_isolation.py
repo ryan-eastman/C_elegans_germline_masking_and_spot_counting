@@ -238,7 +238,7 @@ def test_version_entries(capsys):
     assert e.value.code == 0
     line = capsys.readouterr().out.strip()
     assert line.startswith(f"germquant {__version__} git ") and " python " in line
-    assert __version__ == "0.2.0.dev0"
+    assert __version__ == "0.2.0"
     r = subprocess.run([PYTHON, "-m", "germquant.packs", "--version", "--json"], capture_output=True, text=True,
                        timeout=300, env=subprocess_env(), cwd=ROOT)
     info = json.loads(r.stdout)
