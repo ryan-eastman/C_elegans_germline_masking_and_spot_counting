@@ -4260,3 +4260,142 @@ point.
    the last ones are those of entry 21.
    (h) Not changed: every section above the changelog, every earlier entry, and the methods, metrics, data, split,
    truth, records and code of this protocol.
+23. 2026-12-17. The engine's default spot counter changes; "SpotMAX deployed" in this protocol keeps meaning the
+   8666f07 recipe. No test result is added, and none can be computed for the new default on this test set ((e)). The
+   change is post hoc under rule 3 and was made outside this protocol's decision rules ((d)). The operator, an AI
+   assistant, drafted this entry; the project lead read it before it was merged. Times are MST (UTC-7).
+   (a) The decision. On 2026-12-17, at about 13:05, the project lead asked in writing that the pipeline be finished. At
+   about 13:15 he answered a written dialog that the operator put to him about what "finished" should cover now, by
+   ticking two of its options, "New settings as default" and "Cluster docs and container". As the operator recorded it
+   (with two lab members' names replaced here by a role), the text of the first option said that every new run would
+   count with the settings the lab had adopted for its own analyses, that this changes numbers, and that the paper's
+   benchmark would need rerunning on the GPU. That text did not say that the settings had not passed their tuning's
+   selection rule, or that they have no test result. These two messages are the record of the decision. By that choice
+   config/config.yaml counts RAD-51 foci with the SpotMAX settings of (c)(1) and the cutoff floor of (c)(2), which
+   engine pull request 24 added as an option. The choice is also the project lead's one-time lift, for this change only,
+   of the rules that kept config/config.yaml, the default run's flags, the synthetic goldens and the pins of
+   tests/golden/default_invariants.json frozen (docs/DESIGN_system_packs.md, section 2).
+   (b) The change, identified by content. config/config.yaml goes from config hash 84bdda5a5230 (the file at commit
+   68768d2, unchanged since commit 8666f07) to config hash 421f8fa2a6b5: spots.effect_size_min 3.0 -> 0.0 (no
+   effect-size filter); spots.spot_radius_z_um absent, so that the z radius equalled spots.spot_radius_um (0.3 um), ->
+   0.6 um; spots.cutoff_floor_contrast absent (no floor) -> 1.0; spots.cutoff_fallback_contrast absent -> 3.0. Every
+   other key keeps its value, and the backend stays spotmax, the code default. No code under src/ changed apart from
+   comments and docstrings, and the code defaults stay those of the previous default. The previous default is kept,
+   every key at its old value and in the same order, as config/profiles/spotmax_8666f07.yaml (config hash
+   973ea460c133, which differs from 84bdda5a5230 only because the hash is taken over the file's text); its resolved
+   settings and per-stage hashes equal those of runs with config hash 84bdda5a5230. With the override coloc.n_random
+   20 of the synthetic four-channel golden, config/config.yaml hashes to a0b6974fc782 (37d49f43ac38 before) and
+   spotmax_8666f07.yaml to ea94fbe961fe. The profiles that follow config/config.yaml move with it: rad51_foci
+   77d5094e2cd2 -> 184005163faf and n2_sc d3a23628a124 -> 352fe9c3a1be (both count with the new settings),
+   segmentation_only 80f725befef3 -> c924b34bda11 and live_syp2 1ff18698d698 -> c34bd0c6dc20 (spots are off in both;
+   live_syp2 also had a comment corrected). generic.yaml, bench_spotmax_tuned.yaml and bench_log_tuned.yaml now extend
+   spotmax_8666f07.yaml, and generic_2d.yaml reaches it through generic.yaml; for these four the resolved settings and
+   per-stage hashes are unchanged, and the config hashes move once: generic d1470fecc4d5 -> 6294df670c78, generic_2d
+   fcbd61243484 -> 270ef57b39e7, bench_spotmax_tuned f84fd405edb0 -> d9b929a9924a and bench_log_tuned 3e60d1214451 ->
+   120532f01915. config/config_ccw77.yaml (2db81a5cee92), config/config_n2dryice.yaml (0908054e5db8) and
+   config/profiles/ccw77_partition.yaml (689966d14925) do not change. Of the default run's per-stage hashes only that
+   of the spots stage moves, from 01d0e1deff0e to 7efa2bda0808. "The commit of (b)" below is the oldest commit in
+   main's history whose config/config.yaml has config hash 421f8fa2a6b5 (b2dace1 if the release is merged as planned),
+   not the merge commit that brings it in. Runs made before and after it are told apart by config_hash and git_sha,
+   not by pipeline_version: that commit kept the version string 0.2.0.dev0, and an install keeps writing the version
+   it was installed with until it is refreshed.
+   (c) Where the settings come from. The records named here are private; their sha256 values let them be checked if
+   they are published.
+   (1) The effect size and the z radius. A private tuning of 2026-12-05 scored spot-counter settings against the
+   Imaris spot truth of this protocol's six train gonads (section 3), with constraints on lab gonads without hand
+   truth, under a selection rule written before any score (`SELECTION_RULE_FROZEN.md`, 8,115 bytes, sha256
+   21a1ef06cdf87e5e3834c1af0a60f4c191b079767f22ab60addfc298560e6a03, the value that the sha256 file beside it gives;
+   file time 04:13:40). Its SpotMAX grid held 7 thresholding variants by 17 effect-size minima from 0 to 20, 119
+   settings per pass, and with two extra passes of one key each (spots.spot_radius_z_um 0.6 and
+   spots.z_merge_valley_frac 0.5) 357 SpotMAX settings were scored on train. No SpotMAX setting passed, and the rule's
+   verdict for SpotMAX, written before its one look at the two val gonads, was no change (`choice.json`, 9,940 bytes,
+   sha256 08ab1e78c39f51fe6cbe4ddd4214aa0561e1a52cacb9d4c0296b67683869b2d8, written at 19:27:54; it holds the same
+   verdict for the tuning's other counter, a Laplacian-of-Gaussian one, with none of its 448 settings passing). The
+   tables of the two main grids are `settings_spotmax.csv` (51,965 bytes, sha256
+   09367d98f457c8ca22c1207cb05ba642a992f81c9a114f94378c81047b28a325; 119 rows, none passing) and `settings_log.csv`
+   (49,313 bytes, sha256 653afadb2970ce6fe987bce599c5e2216eedb3d0be8b2ca07de03ba4a22df747; the other counter's 112
+   rows, none passing). Outside that rule, the project lead adopted threshold_triangle with effect_size_min 0.0 and
+   spot_radius_z_um 0.6, a setting of the z-radius pass, for the lab's own analyses on 2026-12-05, by his judgment of
+   the pictures after a second look at the two val gonads of section 3. A note that the operator wrote at 22:11 that
+   day, after the project lead's answer in the chat, records the adoption and what it covered (`LEAD_YES.txt`, 1,425
+   bytes, sha256 addf15e8ea8ec42000950a796b8658b92bf5c0de52e981b3a57c3242defc8dfc); the second look, one setting on
+   the two val gonads, was opened and closed at 21:25 (`val_second_look_spotmax.json`, 985 bytes, sha256
+   980b27808f7661e15b8a67026395f1c440fd5f75be7a67877dd91cbe7607c914; the agreement values it holds are not reported
+   here). A record of 2026-12-06, 02:16, names the setting as the adopted one and holds the project lead's decision
+   that a lab data set counted with it is that set's version of record (`LEAD_RESULTS_DECISION.txt`, 1,584 bytes,
+   sha256 b007b6fe2fcd3c418e3732d65401fd77f960cbe0a124a6aebe16713cfe453cbc). The project lead had thus seen treatment
+   comparisons of that lab data set, counted with the adopted setting, before the decision of (a); that data set is
+   not part of this protocol, and nothing of it is reported here. The two val gonads are no longer held out for this
+   setting.
+   (2) The cutoff floor was written on 2026-12-10 (engine commit 1fa5c70, which names the operator as co-author),
+   after floods of the counter had been seen on lab images, and was set on lab images that are not part of this
+   protocol. The tuning's lab image set of (1) holds images of eight imaging days, none of the 2025-11-05 session and
+   none of the 2026-05-21, 2026-05-29 or 2025-10-21 sessions that entry 10 names for a new test set of section 10. The
+   lab images on which the floor was developed and checked include images of the 2026-05-21 and 2026-05-29 sessions
+   and none of the 2025-10-21 session; those two sessions can no longer give a clean test of this counter.
+   (3) The tuning's file list (`files.csv`) names the six train and the two val gonads and none of the four test
+   gonads; no record read for this entry shows a file of a test gonad used for either choice.
+   (d) Labels (rule 3). The change is post hoc: made after the test results of entry 21. It is also outside this
+   protocol's decision rules. Section 10 keeps the SpotMAX reference deployed when W1 fails; entry 21 decided that
+   SpotMAX stays deployed with the 8666f07 recipe; and the two values of (c)(1) lie outside the grid that section 8,
+   item 2, registered for re-tuning SpotMAX (effect_size_min 2.0 to 4.0, no z-radius axis). The floor targets the
+   failure that section 3 named at registration for one test gonad (the spot detector floods) and that entry 21's
+   table 2 shows for SpotMAX deployed on that gonad. Those rows have been in this file, in the repository where the
+   floor was written, since the commit of entry 21 (dated 2026-10-13; on main since 2026-10-15), and the operator
+   co-wrote the floor's code; the floor's authors are taken to have known them. The public evidence of this repository
+   (docs/SPOTMAX_VALIDATION.md) found effect_size_min 3.0 a knife-edge, with lower minima over-counting on its gonads
+   at the old z radius; no public evidence supports the pair of (c)(1). Every write-up that uses the new default says
+   that it is post hoc, outside this protocol's decision rules, adopted by judgment against its tuning's frozen rule,
+   and without a test result.
+   (e) No test result and no unbiased estimate. Under section 10 the spotmax family has used both of its scorings on
+   this test set (entry 21), so the new default is not scored on its four test gonads, and naming it a new family now
+   would go around section 10. Any agreement of the new default with truth on the train gonads, on the val gonads
+   (opened for this choice) or on the floor's images is in-sample: it is reported as such, never as one of this
+   protocol's development estimates (the held-out folds of section 6), and never beside entry 21's test results. An
+   unbiased number needs a new test set from a new imaging session, registered under section 10 before it is scored,
+   from which any session used for (c) is excluded; this entry plans no such evaluation. Known weak spots of the new
+   default in the lab's own checks: over-counting in crowded nuclei (heat-shocked males), under-counting on the
+   pictures of one imaging session, and haze that leaves the automatic cutoff normal, which the floor does not catch.
+   (f) What the names keep meaning. In sections 2, 7 and 8, in entries 20 and 21, in docs/FINAL_SCORING.md and in
+   docs/BENCHMARK.md, "the deployed pipeline", "SpotMAX deployed" and "the deployed recipe" keep meaning the 8666f07
+   recipe: the frozen golden tree, config hash 84bdda5a5230 (the settings of config/profiles/spotmax_8666f07.yaml,
+   which `germquant run --profile spotmax_8666f07` runs), and final_params/spotmax_deployed.json laid over the golden
+   runs' spots section. From the commit of (b) the engine default differs from it. Any test registered before this
+   entry that names "SpotMAX deployed", the independent test of entry 22 among them, means the 8666f07 recipe. Entry
+   21's decision that SpotMAX stays deployed with the 8666f07 recipe stands as the record of this protocol; this entry
+   changes only the lab's default. The reference R of section 7 stays the grid selection, and any later second scoring
+   of another family is read against R, not against the new default (docs/FINAL_SCORING.md section 5).
+   (g) The engine's reference outputs. The real-image references of the eight train and val RAD-51 gonads
+   (tests/golden/real_manifest.json) are to be made again at the commit of (b) or a later commit with the same config
+   hash, into a new folder, by a GPU run that waits for the project lead's go; the 8666f07 tree and the tranche-5
+   baseline tree (bc62476) are not changed. The four test gonads are not run with the new default unless a later
+   entry, written before that run, says how. No metric of section 5 is computed on any output of that regeneration.
+   The eleven dry-ice references use config/config_n2dryice.yaml, which this change does not touch.
+   (h) The previous default on real images. Equal per-stage hashes show equal settings, not equal tables: the stage
+   hashes do not cover germquant's own code, and the spot code changed between commits 8666f07 and 68768d2. On
+   2026-12-17, before this entry was appended, the code of commit 68768d2 with its config/config.yaml (config hash
+   84bdda5a5230), run on the CPU with the nuclei of the bc62476 outputs on the eight train and val gonads, gave spot
+   tables, nucleus tables, spots.tif and nuclei_labels.tif equal to the bc62476 outputs; the other differences were
+   floating-point rounding in the channel crosstalk table, the recorded segmentation method and the config hash; the
+   qc_flags column was left out of the comparison. The commit of (b) changes no code in src/ apart from comments
+   and docstrings, and config/profiles/spotmax_8666f07.yaml resolves to the same settings; the profile itself was
+   not run on real images.
+   No truth file was opened and no metric was computed. On lab images outside this protocol, the new default, run on
+   the CPU through the rad51_foci profile with the nuclei of the lab's own runs, gave the same tables as the lab's own
+   recipe.
+   (i) Not changed: every section above the changelog, every earlier entry, the split and its pins, the roles, the
+   test set, every truth folder, the records under tests/golden that belong to this protocol,
+   src/germquant/benchmark/, and, outside the repository, manifest.json, final_params/, final_runs.jsonl, trials.jsonl
+   and the 8666f07 golden tree, none of which this change touches. The two bench profiles now extend
+   config/profiles/spotmax_8666f07.yaml and resolve to the same settings as before.
+   (j) Reads and checks for this entry. Of the private records of (c), `choice.json`, the two settings tables, the
+   record of 2026-12-06 and a list of the imaging days of the tuning's lab image set were read to date and count them,
+   and its file list was searched for the names of the benchmark gonads; `SELECTION_RULE_FROZEN.md` was hashed, not
+   read. `LEAD_YES.txt` and `val_second_look_spotmax.json` were read, and the stack names of the floor's lab image set
+   were listed to count its imaging sessions. No file of a test gonad or of any truth was opened, and apart from the
+   checks of (h) no detector ran. Each sha256 of (c) was computed with Python's hashlib from the file's bytes as
+   stored (`choice.json`, the two tables and `val_second_look_spotmax.json` have CRLF line ends, the other three files
+   LF) and recomputed with Windows certutil, with the same values. The config hashes of (b) were computed with
+   germquant.config.load_config, and the stage hashes with germquant.stages.stage_hashes for the channel roles of the
+   two synthetic gonads, with every tool version written as PINNED and the model digest as absent. No test result of
+   this protocol is added; the last ones are those of entry 21.
